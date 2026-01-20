@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(frontend-design)",
+      "Skill(frontend-design:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm prisma generate:*)",
+      "Bash(npx tsc:*)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm prisma db push:*)"
+    ]
+  }
+}
