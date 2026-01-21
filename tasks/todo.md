@@ -465,3 +465,100 @@ The current progress slider is too simplistic - users just drag a slider from 0-
      - `src/components/bingo/bingo-grid.tsx` - Pass through `exportMode` prop
      - `src/components/dashboard.tsx` - Added `isExporting` state, passed to BingoGrid
      - `src/components/export/export-tools.tsx` - Added `onExportStart`/`onExportEnd` callbacks with small delay for state propagation
+
+---
+
+## Feature: Edit Mini-Goals (January 2026)
+
+### Problem
+Currently, mini-goals can be added, toggled (complete/incomplete), and deleted, but **cannot be edited** after creation. Users need to be able to edit the title and percentage of existing mini-goals.
+
+### Current State
+- **Add**: POST `/api/board/goals/[position]/mini-goals` - Works
+- **Toggle**: PATCH `/api/board/goals/[position]/mini-goals` - Only toggles `isComplete`
+- **Delete**: DELETE `/api/board/goals/[position]/mini-goals?id=xxx` - Works
+- **Edit**: NOT IMPLEMENTED
+
+### Options for UI Approach
+
+**Option A: Inline Edit (Click to Edit)**
+- User clicks on mini-goal title/percentage to enter edit mode
+- Inline input fields replace text
+- Save on Enter or blur, Cancel on Escape
+- Minimal UI changes, feels natural
+
+**Option B: Edit Modal**
+- Add edit button (pencil icon) to each mini-goal
+- Opens small modal/popover with title and percentage fields
+- More explicit but adds another layer of UI
+
+**Option C: Swipe/Long-press for Mobile**
+- Edit action revealed on swipe or long-press
+- Good for mobile but not discoverable on desktop
+
+### Recommended: Option A (Inline Edit)
+- Simplest implementation
+- Best UX - just click to edit
+- No additional modals or complexity
+
+### Implementation Plan
+
+- [ ] **1. Update API Route**
+  - Modify PATCH endpoint to accept optional `title` and `percentage` fields
+  - Keep existing `isComplete` toggle functionality
+  - Validate percentage changes (recalculate total)
+
+- [ ] **2. Update use-board.ts Hook**
+  - Add `updateMiniGoal` function for editing title/percentage
+
+- [ ] **3. Update Goal Modal UI**
+  - Add edit state for each mini-goal (which one is being edited)
+  - Replace title display with input when editing
+  - Replace percentage display with input when editing
+  - Add save/cancel controls or handle Enter/Escape/blur
+  - Add pencil icon button to trigger edit mode
+
+- [ ] **4. Test**
+  - Edit mini-goal title
+  - Edit mini-goal percentage
+  - Verify percentage validation still works
+  - Verify progress calculation updates correctly
+
+### Files to Modify
+1. `src/app/api/board/goals/[position]/mini-goals/route.ts` - Extend PATCH
+2. `src/hooks/use-board.ts` - Add `updateMiniGoal` function
+3. `src/components/modals/goal-modal.tsx` - Add inline edit UI
+4. `src/components/dashboard.tsx` - Wire up edit handler
+
+### Implementation Review - Completed
+
+**Summary of Changes:**
+
+1. **API Route** (`src/app/api/board/goals/[position]/mini-goals/route.ts`)
+   - Extended PATCH endpoint to accept optional `title` and `percentage` fields
+   - Kept backward compatibility with existing `isComplete` toggle
+   - Progress recalculated when percentage changes
+
+2. **Hook** (`src/hooks/use-board.ts`)
+   - Added `updateMiniGoal(position, miniGoalId, updates)` function
+   - Optimistic UI update for instant feedback
+   - Exported from hook return
+
+3. **Goal Modal UI** (`src/components/modals/goal-modal.tsx`)
+   - Added edit state tracking (`editingMiniGoalId`, `editingTitle`, `editingPercentage`)
+   - Inline edit mode: when editing, shows input fields for title and percentage
+   - Pencil icon button appears on hover to trigger edit mode
+   - Save with Enter or checkmark button, cancel with Escape or X button
+   - State resets when modal closes
+
+4. **Dashboard** (`src/components/dashboard.tsx`)
+   - Added `handleUpdateMiniGoal` callback
+   - Passed `onUpdateMiniGoal` prop to GoalModal
+
+**How to Use:**
+1. Open a goal with mini-goals
+2. Hover over any mini-goal to see the pencil icon
+3. Click pencil to enter edit mode
+4. Modify title and/or percentage
+5. Press Enter or click checkmark to save
+6. Press Escape or click X to cancel

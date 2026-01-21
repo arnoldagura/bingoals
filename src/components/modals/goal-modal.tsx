@@ -26,6 +26,7 @@ interface GoalModalProps {
   onAddMiniGoal?: (title: string, percentage: number) => Promise<void>;
   onToggleMiniGoal?: (id: string, isComplete: boolean) => Promise<void>;
   onDeleteMiniGoal?: (id: string) => Promise<void>;
+  onUpdateMiniGoal?: (id: string, updates: { title?: string; percentage?: number }) => Promise<void>;
 }
 
 export function GoalModal({
@@ -40,12 +41,16 @@ export function GoalModal({
   onAddMiniGoal,
   onToggleMiniGoal,
   onDeleteMiniGoal,
+  onUpdateMiniGoal,
 }: GoalModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [newMiniGoalTitle, setNewMiniGoalTitle] = useState("");
   const [newMiniGoalPercentage, setNewMiniGoalPercentage] = useState<string>("");
   const [isAddingMiniGoal, setIsAddingMiniGoal] = useState(false);
+  const [editingMiniGoalId, setEditingMiniGoalId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [editingPercentage, setEditingPercentage] = useState<string>("");
 
   // Update form when goal changes
   useEffect(() => {
@@ -59,6 +64,9 @@ export function GoalModal({
     setNewMiniGoalTitle("");
     setNewMiniGoalPercentage("");
     setIsAddingMiniGoal(false);
+    setEditingMiniGoalId(null);
+    setEditingTitle("");
+    setEditingPercentage("");
   }, [goal, isOpen]);
 
   const handleSave = () => {
@@ -100,6 +108,32 @@ export function GoalModal({
         onComplete();
       }
     }
+  };
+
+  const startEditingMiniGoal = (mg: MiniGoal) => {
+    setEditingMiniGoalId(mg.id);
+    setEditingTitle(mg.title);
+    setEditingPercentage(mg.percentage.toString());
+  };
+
+  const cancelEditingMiniGoal = () => {
+    setEditingMiniGoalId(null);
+    setEditingTitle("");
+    setEditingPercentage("");
+  };
+
+  const saveEditingMiniGoal = async () => {
+    if (!editingMiniGoalId || !onUpdateMiniGoal) return;
+
+    const newPercentage = parseInt(editingPercentage, 10);
+    if (isNaN(newPercentage) || newPercentage < 1 || newPercentage > 100) return;
+    if (!editingTitle.trim()) return;
+
+    await onUpdateMiniGoal(editingMiniGoalId, {
+      title: editingTitle.trim(),
+      percentage: newPercentage,
+    });
+    cancelEditingMiniGoal();
   };
 
   const miniGoals = goal?.miniGoals || [];
@@ -297,46 +331,99 @@ export function GoalModal({
                         : "bg-secondary/30 border-border hover:border-gold/30"
                     }`}
                   >
-                    {/* Checkbox */}
-                    <button
-                      onClick={() => handleToggleMiniGoal(mg)}
-                      className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
-                        mg.isComplete
-                          ? "bg-gold border-gold text-white"
-                          : "border-border hover:border-gold"
-                      }`}
-                    >
-                      {mg.isComplete && <Check className="w-3 h-3" />}
-                    </button>
+                    {editingMiniGoalId === mg.id ? (
+                      /* Edit Mode */
+                      <>
+                        <Input
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          className="flex-1 h-7 text-sm bg-background border-border focus:border-gold"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveEditingMiniGoal();
+                            if (e.key === "Escape") cancelEditingMiniGoal();
+                          }}
+                        />
+                        <Input
+                          type="number"
+                          value={editingPercentage}
+                          onChange={(e) => setEditingPercentage(e.target.value)}
+                          className="w-16 h-7 text-sm text-center bg-background border-border focus:border-gold"
+                          min={1}
+                          max={100}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveEditingMiniGoal();
+                            if (e.key === "Escape") cancelEditingMiniGoal();
+                          }}
+                        />
+                        <button
+                          onClick={saveEditingMiniGoal}
+                          className="p-1 text-gold hover:text-gold-light transition-colors"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={cancelEditingMiniGoal}
+                          className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </>
+                    ) : (
+                      /* View Mode */
+                      <>
+                        {/* Checkbox */}
+                        <button
+                          onClick={() => handleToggleMiniGoal(mg)}
+                          className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                            mg.isComplete
+                              ? "bg-gold border-gold text-white"
+                              : "border-border hover:border-gold"
+                          }`}
+                        >
+                          {mg.isComplete && <Check className="w-3 h-3" />}
+                        </button>
 
-                    {/* Title */}
-                    <span
-                      className={`flex-1 text-sm truncate ${
-                        mg.isComplete ? "text-muted-foreground line-through" : "text-foreground"
-                      }`}
-                    >
-                      {mg.title}
-                    </span>
+                        {/* Title */}
+                        <span
+                          className={`flex-1 text-sm truncate ${
+                            mg.isComplete ? "text-muted-foreground line-through" : "text-foreground"
+                          }`}
+                        >
+                          {mg.title}
+                        </span>
 
-                    {/* Percentage Badge */}
-                    <span
-                      className={`flex-shrink-0 px-2 py-0.5 text-xs font-medium rounded-full ${
-                        mg.isComplete
-                          ? "bg-gold/20 text-gold"
-                          : "bg-secondary text-muted-foreground"
-                      }`}
-                    >
-                      {mg.percentage}%
-                    </span>
+                        {/* Percentage Badge */}
+                        <span
+                          className={`flex-shrink-0 px-2 py-0.5 text-xs font-medium rounded-full ${
+                            mg.isComplete
+                              ? "bg-gold/20 text-gold"
+                              : "bg-secondary text-muted-foreground"
+                          }`}
+                        >
+                          {mg.percentage}%
+                        </span>
 
-                    {/* Delete Button */}
-                    {onDeleteMiniGoal && (
-                      <button
-                        onClick={() => onDeleteMiniGoal(mg.id)}
-                        className="flex-shrink-0 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                        {/* Edit Button */}
+                        {onUpdateMiniGoal && (
+                          <button
+                            onClick={() => startEditingMiniGoal(mg)}
+                            className="flex-shrink-0 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-gold transition-all"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        {/* Delete Button */}
+                        {onDeleteMiniGoal && (
+                          <button
+                            onClick={() => onDeleteMiniGoal(mg.id)}
+                            className="flex-shrink-0 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 ))}

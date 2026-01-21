@@ -161,7 +161,7 @@ export async function DELETE(
   }
 }
 
-// PATCH /api/board/goals/[position]/mini-goals - Toggle mini-goal completion
+// PATCH /api/board/goals/[position]/mini-goals - Update mini-goal (toggle completion, edit title/percentage)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ position: string }> }
@@ -182,11 +182,19 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const { id, isComplete } = body;
+    const { id, isComplete, title, percentage } = body;
 
-    if (!id || typeof isComplete !== "boolean") {
+    if (!id) {
       return NextResponse.json(
-        { error: "Mini-goal ID and isComplete are required" },
+        { error: "Mini-goal ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // At least one field to update must be provided
+    if (typeof isComplete !== "boolean" && !title && typeof percentage !== "number") {
+      return NextResponse.json(
+        { error: "At least one field to update is required (isComplete, title, or percentage)" },
         { status: 400 }
       );
     }
@@ -229,15 +237,21 @@ export async function PATCH(
       );
     }
 
-    // Update mini-goal and recalculate goal progress
+    // Build update data
+    const updateData: { isComplete?: boolean; title?: string; percentage?: number } = {};
+    if (typeof isComplete === "boolean") updateData.isComplete = isComplete;
+    if (title) updateData.title = title;
+    if (typeof percentage === "number") updateData.percentage = percentage;
+
+    // Update mini-goal
     const updatedMiniGoal = await db.miniGoal.update({
       where: { id },
-      data: { isComplete },
+      data: updateData,
     });
 
-    // Calculate new progress from all mini-goals
+    // Calculate new progress from all mini-goals (with updated values)
     const allMiniGoals = goal.miniGoals.map((mg) =>
-      mg.id === id ? { ...mg, isComplete } : mg
+      mg.id === id ? { ...mg, ...updateData } : mg
     );
     const newProgress = allMiniGoals
       .filter((mg) => mg.isComplete)
@@ -254,9 +268,9 @@ export async function PATCH(
       goalProgress: newProgress,
     });
   } catch (error) {
-    console.error("Failed to toggle mini-goal:", error);
+    console.error("Failed to update mini-goal:", error);
     return NextResponse.json(
-      { error: "Failed to toggle mini-goal" },
+      { error: "Failed to update mini-goal" },
       { status: 500 }
     );
   }

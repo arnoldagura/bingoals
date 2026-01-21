@@ -494,6 +494,58 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
     [userId]
   );
 
+  // Update a mini-goal (title and/or percentage)
+  const updateMiniGoal = useCallback(
+    async (position: number, miniGoalId: string, updates: { title?: string; percentage?: number }) => {
+      if (!userId) return;
+
+      // Optimistic update
+      setBoard((prev) => {
+        const goalIndex = prev.goals.findIndex((g) => g.position === position);
+        if (goalIndex < 0) return prev;
+
+        const goal = prev.goals[goalIndex];
+        const updatedMiniGoals = (goal.miniGoals || []).map((mg) =>
+          mg.id === miniGoalId ? { ...mg, ...updates } : mg
+        );
+        const newProgress = updatedMiniGoals
+          .filter((mg) => mg.isComplete)
+          .reduce((sum, mg) => sum + mg.percentage, 0);
+
+        const updatedGoals = [...prev.goals];
+        updatedGoals[goalIndex] = {
+          ...goal,
+          miniGoals: updatedMiniGoals,
+          progress: newProgress,
+        };
+
+        return { ...prev, goals: updatedGoals };
+      });
+
+      try {
+        const res = await fetch(`/api/board/goals/${position}/mini-goals`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: miniGoalId, ...updates }),
+        });
+
+        if (res.ok) {
+          const { goalProgress } = await res.json();
+          // Update with server-confirmed progress
+          setBoard((prev) => {
+            const updatedGoals = prev.goals.map((g) =>
+              g.position === position ? { ...g, progress: goalProgress } : g
+            );
+            return { ...prev, goals: updatedGoals };
+          });
+        }
+      } catch (error) {
+        console.error("Failed to update mini-goal:", error);
+      }
+    },
+    [userId]
+  );
+
   // Get completion stats
   const stats = useMemo(() => {
     const total = board.gridSize * board.gridSize;
@@ -533,5 +585,6 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
     addMiniGoal,
     toggleMiniGoal,
     deleteMiniGoal,
+    updateMiniGoal,
   };
 }

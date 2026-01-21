@@ -36,6 +36,7 @@ export function Dashboard() {
     addMiniGoal,
     toggleMiniGoal,
     deleteMiniGoal,
+    updateMiniGoal,
   } = useBoard(5, userId);
 
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -196,6 +197,14 @@ export function Dashboard() {
     [selectedPosition, deleteMiniGoal]
   );
 
+  const handleUpdateMiniGoal = useCallback(
+    async (id: string, updates: { title?: string; percentage?: number }) => {
+      if (selectedPosition === null) return;
+      await updateMiniGoal(selectedPosition, id, updates);
+    },
+    [selectedPosition, updateMiniGoal]
+  );
+
   return (
     <div className="min-h-screen noise-bg">
       {/* Celebrations */}
@@ -262,6 +271,7 @@ export function Dashboard() {
         onAddMiniGoal={handleAddMiniGoal}
         onToggleMiniGoal={handleToggleMiniGoal}
         onDeleteMiniGoal={handleDeleteMiniGoal}
+        onUpdateMiniGoal={handleUpdateMiniGoal}
       />
 
       <JourneyModal
