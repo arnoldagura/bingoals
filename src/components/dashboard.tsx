@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Plus, Target, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Header } from "./header";
 import { BingoGrid } from "./bingo/bingo-grid";
 import { GoalModal } from "./modals/goal-modal";
@@ -11,13 +13,28 @@ import { Confetti, MilestoneBanner } from "./celebration/confetti";
 import { VisionBoard } from "./vision-board/vision-board";
 import { ExportTools } from "./export/export-tools";
 import { NarrativeDisplay } from "./narrative/narrative-display";
+import { YearReview } from "./year-review/year-review";
 import { useBoard } from "@/hooks/use-board";
+import { useBoards } from "@/hooks/use-boards";
 import { useNarrative } from "@/hooks/use-narrative";
 import { ViewMode } from "@/types";
 
 export function Dashboard() {
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
+
+  const {
+    boards,
+    activeBoardId,
+    isLoading: isBoardsLoading,
+    createBoard,
+    deleteBoard,
+    renameBoard,
+    setDefaultBoard,
+    switchBoard,
+  } = useBoards(userId ?? undefined);
+
+  const [isCreatingBoard, setIsCreatingBoard] = useState(false);
 
   const {
     goals,
@@ -37,7 +54,7 @@ export function Dashboard() {
     toggleMiniGoal,
     deleteMiniGoal,
     updateMiniGoal,
-  } = useBoard(5, userId);
+  } = useBoard(5, userId, activeBoardId);
 
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
@@ -49,10 +66,10 @@ export function Dashboard() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [milestoneBanner, setMilestoneBanner] = useState<string | null>(null);
   const [isNarrativeOpen, setIsNarrativeOpen] = useState(false);
+  const [isYearReviewOpen, setIsYearReviewOpen] = useState(false);
 
   const boardRef = useRef<HTMLDivElement>(null);
 
-  // AI Narrative
   const {
     narrative,
     isLoading: isNarrativeLoading,
@@ -60,15 +77,6 @@ export function Dashboard() {
     generateNarrative,
     clearNarrative,
   } = useNarrative();
-
-  // Handle new milestone celebrations
-  // useEffect(() => {
-  //   if (newMilestones.length > 0) {
-  //     const milestone = newMilestones[0];
-  //     setShowConfetti(true);
-  //     setMilestoneBanner(milestone.label);
-  //   }
-  // }, [newMilestones]);
 
   const selectedGoal = selectedPosition !== null
     ? getGoalAtPosition(selectedPosition)
@@ -79,13 +87,10 @@ export function Dashboard() {
     const goal = getGoalAtPosition(position);
 
     if (!goal?.title) {
-      // Empty cell - open goal modal to add new goal
       setIsGoalModalOpen(true);
     } else if (goal.isCompleted) {
-      // Completed goal - just view (could add detail modal later)
       setIsGoalModalOpen(true);
     } else {
-      // In progress goal - open edit modal
       setIsGoalModalOpen(true);
     }
   }, [getGoalAtPosition]);
@@ -96,9 +101,7 @@ export function Dashboard() {
 
       const existingGoal = getGoalAtPosition(selectedPosition);
 
-      // Check if progress just hit 100%
       if (data.progress === 100 && !existingGoal?.isCompleted) {
-        // Save the goal first, then open journey modal
         upsertGoal(selectedPosition, data);
         setIsGoalModalOpen(false);
         setIsJourneyModalOpen(true);
@@ -118,16 +121,15 @@ export function Dashboard() {
       notes?: string;
       iconName?: string;
       imageUrl?: string;
+      reflectionPrompt?: string;
+      reflectionAnswer?: string;
     }) => {
       if (selectedPosition === null) return;
 
       if (isEditingJourney) {
-        // Editing an existing completed goal
         updateCompletedGoal(selectedPosition, reflection);
       } else {
-        // Completing a goal for the first time
         completeGoal(selectedPosition, reflection);
-        // Trigger celebration only for new completions
         setShowConfetti(true);
       }
 
@@ -168,11 +170,17 @@ export function Dashboard() {
     }
   }, [narrative, generateNarrative, goals, year]);
 
+  const handleYearReviewOpen = useCallback(() => {
+    setIsYearReviewOpen(true);
+    if (!narrative) {
+      generateNarrative(goals, year);
+    }
+  }, [narrative, generateNarrative, goals, year]);
+
   const handleNarrativeRegenerate = useCallback(() => {
     generateNarrative(goals, year);
   }, [generateNarrative, goals, year]);
 
-  // Mini-goal handlers
   const handleAddMiniGoal = useCallback(
     async (title: string, percentage: number) => {
       if (selectedPosition === null) return;
@@ -225,30 +233,100 @@ export function Dashboard() {
           total: stats.total,
           overallProgress: stats.overallProgress,
         }}
+        boards={boards}
+        activeBoardId={activeBoardId}
         onViewModeChange={setViewMode}
         onExportClick={() => setIsExportOpen(true)}
-        onNarrativeClick={handleNarrativeOpen}
+        onNarrativeClick={handleYearReviewOpen}
+        onSelectBoard={switchBoard}
+        onCreateBoard={createBoard}
+        onRenameBoard={renameBoard}
+        onDeleteBoard={deleteBoard}
+        onSetDefaultBoard={setDefaultBoard}
       />
 
       {/* Main Content */}
       <main className="relative z-10 pb-20">
-        <AnimatePresence mode="wait">
-          {viewMode === "grid" ? (
-            <div ref={boardRef as React.RefObject<HTMLDivElement>} key="grid">
-              <BingoGrid
-                goals={goals}
-                gridSize={gridSize}
-                onCellClick={handleCellClick}
-                completedMilestones={currentMilestones}
-                exportMode={isExporting}
-              />
+        {/* Empty State - No boards yet */}
+        {userId && boards.length === 0 && !isBoardsLoading ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center justify-center min-h-[60vh] px-4"
+          >
+            <div className="max-w-md w-full text-center space-y-8">
+              {/* Icon */}
+              <div className="mx-auto w-20 h-20 rounded-2xl bg-linear-to-br from-neutral-100 to-neutral-200 flex items-center justify-center">
+                <Target className="w-10 h-10 text-neutral-400" />
+              </div>
+
+              {/* Text */}
+              <div className="space-y-3">
+                <h2 className="text-2xl font-semibold text-neutral-900">
+                  Create Your First Board
+                </h2>
+                <p className="text-neutral-500 leading-relaxed">
+                  Start tracking your goals with a beautiful bingo-style board.
+                  Create boards for different areas of your life — career, health, personal growth, and more.
+                </p>
+              </div>
+
+              {/* CTA Button */}
+              <Button
+                size="lg"
+                onClick={async () => {
+                  setIsCreatingBoard(true);
+                  await createBoard("My Goals");
+                  setIsCreatingBoard(false);
+                }}
+                disabled={isCreatingBoard}
+                className="gap-2 px-8 py-6 text-base bg-neutral-900 hover:bg-neutral-800"
+              >
+                {isCreatingBoard ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-5 h-5" />
+                    Create Board
+                  </>
+                )}
+              </Button>
+
+              {/* Features hint */}
+              <div className="pt-4 flex items-center justify-center gap-6 text-sm text-neutral-400">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" />
+                  Track progress
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Target className="w-4 h-4" />
+                  Set mini-goals
+                </span>
+              </div>
             </div>
-          ) : (
-            <div ref={boardRef as React.RefObject<HTMLDivElement>} key="vision">
-              <VisionBoard goals={goals} title={title} year={year} />
-            </div>
-          )}
-        </AnimatePresence>
+          </motion.div>
+        ) : (
+          <AnimatePresence mode="wait">
+            {viewMode === "grid" ? (
+              <div ref={boardRef as React.RefObject<HTMLDivElement>} key="grid">
+                <BingoGrid
+                  goals={goals}
+                  gridSize={gridSize}
+                  onCellClick={handleCellClick}
+                  completedMilestones={currentMilestones}
+                  exportMode={isExporting}
+                />
+              </div>
+            ) : (
+              <div ref={boardRef as React.RefObject<HTMLDivElement>} key="vision">
+                <VisionBoard goals={goals} title={title} year={year} />
+              </div>
+            )}
+          </AnimatePresence>
+        )}
       </main>
 
       {/* Modals */}
@@ -303,6 +381,14 @@ export function Dashboard() {
         error={narrativeError}
         onRegenerate={handleNarrativeRegenerate}
         year={year}
+      />
+
+      <YearReview
+        isOpen={isYearReviewOpen}
+        onClose={() => setIsYearReviewOpen(false)}
+        goals={goals}
+        year={year}
+        narrative={narrative}
       />
     </div>
   );

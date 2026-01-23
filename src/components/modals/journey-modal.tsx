@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Goal, GoalIconName, GOAL_ICONS } from "@/types";
 import { cn } from "@/lib/utils";
+import { getRandomPrompt } from "@/lib/constants";
 
 const iconMap: Record<GoalIconName, LucideIcon> = {
   trophy: Trophy,
@@ -60,6 +61,8 @@ interface JourneyModalProps {
     notes?: string;
     iconName?: string;
     imageUrl?: string;
+    reflectionPrompt?: string;
+    reflectionAnswer?: string;
   }) => void;
 }
 
@@ -70,13 +73,16 @@ export function JourneyModal({ goal, isOpen, isEditing = false, onClose, onSave 
   const [selectedIcon, setSelectedIcon] = useState<GoalIconName>("trophy");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"icon" | "photo">("icon");
+  const [reflectionPrompt, setReflectionPrompt] = useState("");
+  const [reflectionAnswer, setReflectionAnswer] = useState("");
 
-  // Populate form when editing an existing completed goal
   useEffect(() => {
     if (isOpen && isEditing && goal?.isCompleted) {
       setObstacles(goal.reflection?.obstacles || "");
       setVictories(goal.reflection?.victories || "");
       setNotes(goal.reflection?.notes || "");
+      setReflectionPrompt(goal.reflection?.reflectionPrompt || "");
+      setReflectionAnswer(goal.reflection?.reflectionAnswer || "");
       if (goal.iconName) {
         setSelectedIcon(goal.iconName as GoalIconName);
         setActiveTab("icon");
@@ -85,13 +91,14 @@ export function JourneyModal({ goal, isOpen, isEditing = false, onClose, onSave 
         setActiveTab("photo");
       }
     } else if (isOpen && !isEditing) {
-      // Reset for new completion
       setObstacles("");
       setVictories("");
       setNotes("");
       setSelectedIcon("trophy");
       setImagePreview(null);
       setActiveTab("icon");
+      setReflectionPrompt(getRandomPrompt());
+      setReflectionAnswer("");
     }
   }, [isOpen, isEditing, goal]);
 
@@ -114,14 +121,17 @@ export function JourneyModal({ goal, isOpen, isEditing = false, onClose, onSave 
       notes: notes || undefined,
       iconName: activeTab === "icon" ? selectedIcon : undefined,
       imageUrl: activeTab === "photo" ? imagePreview || undefined : undefined,
+      reflectionPrompt: reflectionPrompt || undefined,
+      reflectionAnswer: reflectionAnswer || undefined,
     });
-    // Reset form
     setObstacles("");
     setVictories("");
     setNotes("");
     setSelectedIcon("trophy");
     setImagePreview(null);
     setActiveTab("icon");
+    setReflectionPrompt("");
+    setReflectionAnswer("");
   };
 
   const isValid = obstacles.trim().length > 0 && victories.trim().length > 0;
@@ -293,6 +303,29 @@ export function JourneyModal({ goal, isOpen, isEditing = false, onClose, onSave 
               )}
             </AnimatePresence>
           </div>
+
+          {/* Goal-den Moment - Random Reflection Prompt */}
+          {(activeTab === "photo" && imagePreview) && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-2 p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800"
+            >
+              <Label className="text-amber-700 dark:text-amber-300 font-medium flex items-center gap-2">
+                <Camera className="w-4 h-4" />
+                Goal-den Moment
+              </Label>
+              <p className="text-sm text-amber-800 dark:text-amber-200 font-medium">
+                {reflectionPrompt}
+              </p>
+              <Textarea
+                placeholder="Share your thoughts..."
+                value={reflectionAnswer}
+                onChange={(e) => setReflectionAnswer(e.target.value)}
+                className="min-h-[80px] bg-white dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 focus:border-amber-500 resize-none"
+              />
+            </motion.div>
+          )}
         </div>
 
         {/* Actions */}

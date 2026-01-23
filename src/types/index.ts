@@ -16,6 +16,7 @@ export interface Goal {
   iconName?: string;
   imageUrl?: string;
   isCompleted: boolean;
+  isGraceSquare: boolean;
   completedAt?: Date;
   reflection?: Reflection;
   miniGoals?: MiniGoal[];
@@ -27,6 +28,8 @@ export interface Reflection {
   obstacles: string;
   victories: string;
   notes?: string;
+  reflectionPrompt?: string;
+  reflectionAnswer?: string;
 }
 
 export interface Board {
@@ -35,7 +38,19 @@ export interface Board {
   year: number;
   title: string;
   gridSize: number;
+  graceSquareTitle: string;
+  isDefault: boolean;
   goals: Goal[];
+}
+
+// Lightweight board info for list display
+export interface BoardSummary {
+  id: string;
+  title: string;
+  year: number;
+  isDefault: boolean;
+  goalCount: number;
+  completedCount: number;
 }
 
 export interface MilestoneType {

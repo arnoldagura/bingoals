@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Target, Trash2, Save, Pencil, Plus, Check, X } from "lucide-react";
+import { Target, Trash2, Save, Pencil, Check, X, Gem, Sparkles } from "lucide-react";
 import { Goal, MiniGoal } from "@/types";
 
 interface GoalModalProps {
@@ -52,7 +52,6 @@ export function GoalModal({
   const [editingTitle, setEditingTitle] = useState("");
   const [editingPercentage, setEditingPercentage] = useState<string>("");
 
-  // Update form when goal changes
   useEffect(() => {
     if (goal) {
       setTitle(goal.title);
@@ -97,7 +96,6 @@ export function GoalModal({
     const newIsComplete = !miniGoal.isComplete;
     await onToggleMiniGoal(miniGoal.id, newIsComplete);
 
-    // Check if this completion brings progress to 100%
     if (newIsComplete && goal && !goal.isCompleted) {
       const newProgress = (goal.miniGoals || [])
         .map(mg => mg.id === miniGoal.id ? { ...mg, isComplete: true } : mg)
@@ -144,9 +142,53 @@ export function GoalModal({
 
   const isNew = !goal?.title;
   const isCompleted = goal?.isCompleted;
+  const isGraceSquare = goal?.isGraceSquare || false;
   const canAddMiniGoal = remainingToAllocate > 0;
 
-  // For completed goals, show a read-only view with edit journey option
+  if (isGraceSquare && goal) {
+    return (
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="max-w-md bg-card border-amber-400/50">
+          <DialogHeader>
+            <DialogTitle className="text-xl text-amber-500 flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              Grace Square
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 mt-4">
+            {/* Grace Square Visual */}
+            <div className="w-full aspect-square max-w-[200px] mx-auto rounded-xl overflow-hidden bg-linear-to-br from-amber-400 via-yellow-500 to-amber-600 flex flex-col items-center justify-center p-4">
+              <Sparkles className="w-12 h-12 text-white drop-shadow-md" />
+              <p className="text-white font-bold text-lg mt-2 drop-shadow-md">{goal.title}</p>
+            </div>
+
+            {/* Description */}
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">
+                {goal.description || "Your free space - a gift to yourself! This square is automatically completed."}
+              </p>
+            </div>
+
+            {/* Info */}
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                The Grace Square represents self-compassion. It&apos;s a reminder that you don&apos;t have to be perfect to make progress.
+              </p>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   if (isCompleted && goal) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
@@ -181,7 +223,10 @@ export function GoalModal({
             {/* Completed Mini-Goals */}
             {miniGoals.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-gold uppercase tracking-wide">Mini-Goals Completed</p>
+                <p className="text-xs font-medium text-gold uppercase tracking-wide flex items-center gap-1.5">
+                  <Gem className="w-3 h-3" />
+                  Goal Gems Completed
+                </p>
                 <div className="space-y-1">
                   {miniGoals.map((mg) => (
                     <div
@@ -214,6 +259,15 @@ export function GoalModal({
                     <p className="text-sm text-foreground mt-1">{goal.reflection.notes}</p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Goal-den Moment */}
+            {goal.reflection?.reflectionPrompt && goal.reflection?.reflectionAnswer && (
+              <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wide mb-1">Goal-den Moment</p>
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">{goal.reflection.reflectionPrompt}</p>
+                <p className="text-sm text-foreground mt-2 italic">&ldquo;{goal.reflection.reflectionAnswer}&rdquo;</p>
               </div>
             )}
           </div>
@@ -297,7 +351,10 @@ export function GoalModal({
             <div className="space-y-3">
               {/* Progress Header */}
               <div className="flex justify-between items-center">
-                <Label className="text-sm font-medium">Mini-Goals</Label>
+                <Label className="text-sm font-medium flex items-center gap-1.5">
+                  <Gem className="w-4 h-4 text-gold" />
+                  Goal Gems
+                </Label>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="text-muted-foreground">
                     {totalAllocated}/100% allocated
@@ -430,7 +487,7 @@ export function GoalModal({
 
                 {miniGoals.length === 0 && !isAddingMiniGoal && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    No mini-goals yet. Break down your goal into smaller steps!
+                    No Goal Gems yet. Break down your goal into smaller steps!
                   </p>
                 )}
               </div>
@@ -439,7 +496,7 @@ export function GoalModal({
               {isAddingMiniGoal ? (
                 <div className="space-y-2 p-3 bg-secondary/30 rounded-lg border border-border">
                   <Input
-                    placeholder="Mini-goal title..."
+                    placeholder="Goal Gem title..."
                     value={newMiniGoalTitle}
                     onChange={(e) => setNewMiniGoalTitle(e.target.value)}
                     className="bg-background border-border focus:border-gold text-sm"
@@ -486,8 +543,8 @@ export function GoalModal({
                   disabled={!canAddMiniGoal}
                   className="w-full border-dashed hover:border-gold hover:text-gold"
                 >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Mini-Goal
+                  <Gem className="w-4 h-4 mr-2" />
+                  Add Goal Gem
                   {!canAddMiniGoal && " (100% allocated)"}
                 </Button>
               )}
@@ -495,8 +552,8 @@ export function GoalModal({
               {/* Helper Text */}
               <p className="text-xs text-muted-foreground">
                 {totalAllocated === 100
-                  ? "All percentage allocated! Complete mini-goals to reach 100%."
-                  : `Allocate ${remainingToAllocate}% more to mini-goals to track full progress.`}
+                  ? "All percentage allocated! Complete Goal Gems to reach 100%."
+                  : `Allocate ${remainingToAllocate}% more to Goal Gems to track full progress.`}
               </p>
             </div>
           )}

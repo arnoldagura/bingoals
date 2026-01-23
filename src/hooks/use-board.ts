@@ -4,7 +4,6 @@ import { useState, useCallback, useMemo, useEffect } from "react";
 import { Goal, Board, MilestoneType } from "@/types";
 import { checkMilestones } from "@/components/bingo/bingo-grid";
 
-// Create empty board with default values
 function createEmptyBoard(gridSize: number, year: number): Board {
   return {
     id: "",
@@ -12,11 +11,12 @@ function createEmptyBoard(gridSize: number, year: number): Board {
     year,
     title: `${year} Goals`,
     gridSize,
+    graceSquareTitle: "Grace",
+    isDefault: false,
     goals: [],
   };
 }
 
-// Transform API response to Board type
 function transformApiBoard(apiBoard: Record<string, unknown>): Board {
   return {
     id: apiBoard.id as string,
@@ -24,6 +24,8 @@ function transformApiBoard(apiBoard: Record<string, unknown>): Board {
     year: apiBoard.year as number,
     title: apiBoard.title as string,
     gridSize: apiBoard.gridSize as number,
+    graceSquareTitle: (apiBoard.graceSquareTitle as string) || "Grace",
+    isDefault: (apiBoard.isDefault as boolean) || false,
     goals: ((apiBoard.goals as Record<string, unknown>[]) || []).map((g) => ({
       id: g.id as string,
       boardId: g.boardId as string,
@@ -34,6 +36,7 @@ function transformApiBoard(apiBoard: Record<string, unknown>): Board {
       iconName: g.iconName as string | undefined,
       imageUrl: g.imageUrl as string | undefined,
       isCompleted: g.isCompleted as boolean,
+      isGraceSquare: (g.isGraceSquare as boolean) || false,
       completedAt: g.completedAt ? new Date(g.completedAt as string) : undefined,
       reflection: g.reflection as Goal["reflection"],
       miniGoals: (g.miniGoals as Goal["miniGoals"]) || [],
@@ -41,7 +44,11 @@ function transformApiBoard(apiBoard: Record<string, unknown>): Board {
   };
 }
 
-export function useBoard(initialGridSize: number = 5, userId: string | null = null) {
+export function useBoard(
+  initialGridSize: number = 5,
+  userId: string | null = null,
+  boardId: string | null = null
+) {
   const currentYear = new Date().getFullYear();
 
   const [board, setBoard] = useState<Board>(() =>
@@ -50,27 +57,25 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
   const [isLoaded, setIsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [previousMilestones, setPreviousMilestones] = useState<MilestoneType[]>([]);
-  const [loadedForUser, setLoadedForUser] = useState<string | null | undefined>(undefined);
+  const [loadedBoardId, setLoadedBoardId] = useState<string | null | undefined>(undefined);
 
-  // Fetch board from API when userId changes
-  const needsLoad = loadedForUser !== userId;
+  const needsLoad = loadedBoardId !== boardId;
 
   useEffect(() => {
     if (!needsLoad) return;
 
-    // If no user, show empty board for guests
     if (!userId) {
       setBoard(createEmptyBoard(initialGridSize, currentYear));
-      setLoadedForUser(userId);
+      setLoadedBoardId(boardId);
       setIsLoaded(true);
       return;
     }
 
-    // Fetch from API for logged-in users
     const fetchBoard = async () => {
       setIsLoading(true);
       try {
-        const res = await fetch("/api/board");
+        const url = boardId ? `/api/board?boardId=${boardId}` : "/api/board";
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           setBoard(transformApiBoard(data));
@@ -82,28 +87,25 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to fetch board:", error);
         setBoard(createEmptyBoard(initialGridSize, currentYear));
       } finally {
-        setLoadedForUser(userId);
+        setLoadedBoardId(boardId);
         setIsLoaded(true);
         setIsLoading(false);
       }
     };
 
     fetchBoard();
-  }, [needsLoad, userId, currentYear, initialGridSize]);
+  }, [needsLoad, userId, boardId, currentYear, initialGridSize]);
 
-  // Check for new milestones
   const currentMilestones = useMemo(
     () => checkMilestones(board.goals, board.gridSize),
     [board.goals, board.gridSize]
   );
 
-  // Detect newly completed milestones
   const newMilestones = useMemo(() => {
     const prevLabels = new Set(previousMilestones.map((m) => m.label));
     return currentMilestones.filter((m) => !prevLabels.has(m.label));
   }, [currentMilestones, previousMilestones]);
 
-  // Get goal at position
   const getGoalAtPosition = useCallback(
     (position: number): Goal | undefined => {
       return board.goals.find((g) => g.position === position);
@@ -111,12 +113,10 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
     [board.goals]
   );
 
-  // Add or update a goal
   const upsertGoal = useCallback(
     async (position: number, data: Partial<Goal>) => {
-      if (!userId) return; // Guests can't save
+      if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const existingIndex = prev.goals.findIndex((g) => g.position === position);
 
@@ -138,6 +138,7 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
             iconName: data.iconName,
             imageUrl: data.imageUrl,
             isCompleted: data.isCompleted ?? false,
+            isGraceSquare: data.isGraceSquare ?? false,
             completedAt: data.completedAt,
             reflection: data.reflection,
           };
@@ -145,7 +146,6 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         }
       });
 
-      // Save to API
       try {
         const res = await fetch("/api/board/goals", {
           method: "POST",
@@ -155,12 +155,12 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
             title: data.title,
             description: data.description,
             progress: data.progress ?? 0,
+            boardId: board.id,
           }),
         });
 
         if (res.ok) {
           const savedGoal = await res.json();
-          // Update with server response (includes real ID)
           setBoard((prev) => {
             const updatedGoals = prev.goals.map((g) =>
               g.position === position
@@ -178,10 +178,9 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to save goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Complete a goal with reflection
   const completeGoal = useCallback(
     async (
       position: number,
@@ -191,11 +190,12 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         notes?: string;
         iconName?: string;
         imageUrl?: string;
+        reflectionPrompt?: string;
+        reflectionAnswer?: string;
       }
     ) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const goalIndex = prev.goals.findIndex((g) => g.position === position);
         if (goalIndex < 0) return prev;
@@ -214,16 +214,16 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
             obstacles: reflection.obstacles,
             victories: reflection.victories,
             notes: reflection.notes,
+            reflectionPrompt: reflection.reflectionPrompt,
+            reflectionAnswer: reflection.reflectionAnswer,
           },
         };
 
         return { ...prev, goals: updatedGoals };
       });
 
-      // Update milestone tracking
       setPreviousMilestones(currentMilestones);
 
-      // Save to API
       try {
         const res = await fetch("/api/board/goals/complete", {
           method: "POST",
@@ -231,6 +231,7 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
           body: JSON.stringify({
             position,
             ...reflection,
+            boardId: board.id,
           }),
         });
 
@@ -253,33 +254,29 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to complete goal:", error);
       }
     },
-    [userId, currentMilestones]
+    [userId, board.id, currentMilestones]
   );
 
-  // Delete a goal
   const deleteGoal = useCallback(
     async (position: number) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => ({
         ...prev,
         goals: prev.goals.filter((g) => g.position !== position),
       }));
 
-      // Delete from API
       try {
-        await fetch(`/api/board/goals?position=${position}`, {
+        await fetch(`/api/board/goals?position=${position}&boardId=${board.id}`, {
           method: "DELETE",
         });
       } catch (error) {
         console.error("Failed to delete goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Update a completed goal (edit reflection, icon, image)
   const updateCompletedGoal = useCallback(
     async (
       position: number,
@@ -293,7 +290,6 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
     ) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const goalIndex = prev.goals.findIndex((g) => g.position === position);
         if (goalIndex < 0) return prev;
@@ -315,7 +311,6 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         return { ...prev, goals: updatedGoals };
       });
 
-      // Save to API
       try {
         const res = await fetch(`/api/board/goals/${position}`, {
           method: "PATCH",
@@ -351,10 +346,9 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to update completed goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Update grid size (local only for now)
   const setGridSize = useCallback((size: number) => {
     setBoard((prev) => {
       const maxPosition = size * size;
@@ -363,17 +357,14 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
     });
   }, []);
 
-  // Update board title (local only for now)
   const setTitle = useCallback((title: string) => {
     setBoard((prev) => ({ ...prev, title }));
   }, []);
 
-  // Acknowledge milestone (clear new milestone notification)
   const acknowledgeMilestones = useCallback(() => {
     setPreviousMilestones(currentMilestones);
   }, [currentMilestones]);
 
-  // Add a mini-goal to a goal
   const addMiniGoal = useCallback(
     async (position: number, title: string, percentage: number) => {
       if (!userId) return;
@@ -382,7 +373,7 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         const res = await fetch(`/api/board/goals/${position}/mini-goals`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, percentage }),
+          body: JSON.stringify({ title, percentage, boardId: board.id }),
         });
 
         if (res.ok) {
@@ -400,15 +391,13 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to add mini-goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Toggle mini-goal completion
   const toggleMiniGoal = useCallback(
     async (position: number, miniGoalId: string, isComplete: boolean) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const goalIndex = prev.goals.findIndex((g) => g.position === position);
         if (goalIndex < 0) return prev;
@@ -435,12 +424,11 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         const res = await fetch(`/api/board/goals/${position}/mini-goals`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: miniGoalId, isComplete }),
+          body: JSON.stringify({ id: miniGoalId, isComplete, boardId: board.id }),
         });
 
         if (res.ok) {
           const { goalProgress } = await res.json();
-          // Update with server-confirmed progress
           setBoard((prev) => {
             const updatedGoals = prev.goals.map((g) =>
               g.position === position ? { ...g, progress: goalProgress } : g
@@ -452,15 +440,13 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to toggle mini-goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Delete a mini-goal
   const deleteMiniGoal = useCallback(
     async (position: number, miniGoalId: string) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const goalIndex = prev.goals.findIndex((g) => g.position === position);
         if (goalIndex < 0) return prev;
@@ -484,22 +470,20 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
       });
 
       try {
-        await fetch(`/api/board/goals/${position}/mini-goals?id=${miniGoalId}`, {
+        await fetch(`/api/board/goals/${position}/mini-goals?id=${miniGoalId}&boardId=${board.id}`, {
           method: "DELETE",
         });
       } catch (error) {
         console.error("Failed to delete mini-goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Update a mini-goal (title and/or percentage)
   const updateMiniGoal = useCallback(
     async (position: number, miniGoalId: string, updates: { title?: string; percentage?: number }) => {
       if (!userId) return;
 
-      // Optimistic update
       setBoard((prev) => {
         const goalIndex = prev.goals.findIndex((g) => g.position === position);
         if (goalIndex < 0) return prev;
@@ -526,12 +510,11 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         const res = await fetch(`/api/board/goals/${position}/mini-goals`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: miniGoalId, ...updates }),
+          body: JSON.stringify({ id: miniGoalId, ...updates, boardId: board.id }),
         });
 
         if (res.ok) {
           const { goalProgress } = await res.json();
-          // Update with server-confirmed progress
           setBoard((prev) => {
             const updatedGoals = prev.goals.map((g) =>
               g.position === position ? { ...g, progress: goalProgress } : g
@@ -543,10 +526,9 @@ export function useBoard(initialGridSize: number = 5, userId: string | null = nu
         console.error("Failed to update mini-goal:", error);
       }
     },
-    [userId]
+    [userId, board.id]
   );
 
-  // Get completion stats
   const stats = useMemo(() => {
     const total = board.gridSize * board.gridSize;
     const completed = board.goals.filter((g) => g.isCompleted).length;

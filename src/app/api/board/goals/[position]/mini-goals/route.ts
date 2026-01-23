@@ -2,7 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-// POST /api/board/goals/[position]/mini-goals - Add a mini-goal
+async function findBoard(userId: string, boardId?: string) {
+  if (boardId) {
+    return db.board.findFirst({
+      where: { id: boardId, userId },
+    });
+  }
+  const defaultBoard = await db.board.findFirst({
+    where: { userId, isDefault: true },
+  });
+  if (defaultBoard) return defaultBoard;
+  return db.board.findFirst({ where: { userId } });
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ position: string }> }
@@ -13,7 +25,6 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
   const { position } = await params;
   const positionNum = parseInt(position, 10);
 
@@ -23,7 +34,7 @@ export async function POST(
 
   try {
     const body = await request.json();
-    const { title, percentage } = body;
+    const { title, percentage, boardId } = body;
 
     if (!title || typeof percentage !== "number") {
       return NextResponse.json(
@@ -32,14 +43,7 @@ export async function POST(
       );
     }
 
-    const board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
+    const board = await findBoard(session.user.id, boardId);
 
     if (!board) {
       return NextResponse.json({ error: "Board not found" }, { status: 404 });
@@ -76,7 +80,6 @@ export async function POST(
   }
 }
 
-// DELETE /api/board/goals/[position]/mini-goals?id=xxx - Delete a mini-goal
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ position: string }> }
@@ -87,7 +90,6 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
   const { position } = await params;
   const positionNum = parseInt(position, 10);
 
@@ -98,6 +100,7 @@ export async function DELETE(
   try {
     const { searchParams } = new URL(request.url);
     const miniGoalId = searchParams.get("id");
+    const boardId = searchParams.get("boardId") || undefined;
 
     if (!miniGoalId) {
       return NextResponse.json(
@@ -106,14 +109,7 @@ export async function DELETE(
       );
     }
 
-    const board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
+    const board = await findBoard(session.user.id, boardId);
 
     if (!board) {
       return NextResponse.json({ error: "Board not found" }, { status: 404 });
@@ -132,7 +128,6 @@ export async function DELETE(
       return NextResponse.json({ error: "Goal not found" }, { status: 404 });
     }
 
-    // Verify mini-goal belongs to this goal
     const miniGoal = await db.miniGoal.findFirst({
       where: {
         id: miniGoalId,
@@ -161,7 +156,6 @@ export async function DELETE(
   }
 }
 
-// PATCH /api/board/goals/[position]/mini-goals - Update mini-goal (toggle completion, edit title/percentage)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ position: string }> }
@@ -172,7 +166,6 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
   const { position } = await params;
   const positionNum = parseInt(position, 10);
 
@@ -182,7 +175,7 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const { id, isComplete, title, percentage } = body;
+    const { id, isComplete, title, percentage, boardId } = body;
 
     if (!id) {
       return NextResponse.json(
@@ -191,7 +184,6 @@ export async function PATCH(
       );
     }
 
-    // At least one field to update must be provided
     if (typeof isComplete !== "boolean" && !title && typeof percentage !== "number") {
       return NextResponse.json(
         { error: "At least one field to update is required (isComplete, title, or percentage)" },
@@ -199,14 +191,7 @@ export async function PATCH(
       );
     }
 
-    const board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
+    const board = await findBoard(session.user.id, boardId);
 
     if (!board) {
       return NextResponse.json({ error: "Board not found" }, { status: 404 });
@@ -228,7 +213,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Goal not found" }, { status: 404 });
     }
 
-    // Verify mini-goal belongs to this goal
     const miniGoal = goal.miniGoals.find((mg) => mg.id === id);
     if (!miniGoal) {
       return NextResponse.json(
@@ -237,19 +221,16 @@ export async function PATCH(
       );
     }
 
-    // Build update data
     const updateData: { isComplete?: boolean; title?: string; percentage?: number } = {};
     if (typeof isComplete === "boolean") updateData.isComplete = isComplete;
     if (title) updateData.title = title;
     if (typeof percentage === "number") updateData.percentage = percentage;
 
-    // Update mini-goal
     const updatedMiniGoal = await db.miniGoal.update({
       where: { id },
       data: updateData,
     });
 
-    // Calculate new progress from all mini-goals (with updated values)
     const allMiniGoals = goal.miniGoals.map((mg) =>
       mg.id === id ? { ...mg, ...updateData } : mg
     );
@@ -257,7 +238,6 @@ export async function PATCH(
       .filter((mg) => mg.isComplete)
       .reduce((sum, mg) => sum + mg.percentage, 0);
 
-    // Update goal progress
     await db.goal.update({
       where: { id: goal.id },
       data: { progress: newProgress },

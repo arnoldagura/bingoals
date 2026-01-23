@@ -61,6 +61,7 @@ export function BingoCell({
   
   const isCompleted = goal?.isCompleted || goal?.progress === 100;
   const isEmpty = !goal?.title;
+  const isGraceSquare = goal?.isGraceSquare || false;
 
   return (
     <motion.div
@@ -142,6 +143,14 @@ export function BingoCell({
                 </p>
               </div>
             </>
+          ) : isGraceSquare ? (
+            /* Grace Square - special golden design */
+            <div className="flex flex-col items-center justify-center gap-1 p-2 w-full h-full bg-linear-to-br from-amber-400 via-yellow-500 to-amber-600">
+              <Sparkles className="w-6 h-6 md:w-8 md:h-8 text-white drop-shadow-md" strokeWidth={2} />
+              {/* <p className="text-center font-bold text-white text-[9px] md:text-[10px] px-1 drop-shadow-md">
+                {goal?.title || "Grace"}
+              </p> */}
+            </div>
           ) : (
             /* Fallback if no image */
             <div className="flex flex-col items-center justify-center gap-2 p-2 w-full h-full bg-emerald-600">

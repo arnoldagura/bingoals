@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-// POST /api/board/goals - Create or update a goal
 export async function POST(request: NextRequest) {
   const session = await auth();
 
@@ -10,11 +9,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
-
   try {
     const body = await request.json();
-    const { position, title, description, progress } = body;
+    const { position, title, description, progress, boardId } = body;
 
     if (typeof position !== "number" || !title) {
       return NextResponse.json(
@@ -23,28 +20,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get or create the board
-    let board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
-
-    if (!board) {
-      board = await db.board.create({
-        data: {
-          userId: session.user.id,
-          year,
-          title: `My ${year} Goals`,
-          gridSize: 5,
-        },
+    let board;
+    if (boardId) {
+      board = await db.board.findFirst({
+        where: { id: boardId, userId: session.user.id },
       });
+    } else {
+      board = await db.board.findFirst({
+        where: { userId: session.user.id, isDefault: true },
+      });
+      if (!board) {
+        board = await db.board.findFirst({
+          where: { userId: session.user.id },
+        });
+      }
     }
 
-    // Upsert the goal
+    if (!board) {
+      return NextResponse.json({ error: "Board not found" }, { status: 404 });
+    }
+
     const goal = await db.goal.upsert({
       where: {
         boardId_position: {
@@ -77,7 +72,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/board/goals - Delete a goal
 export async function DELETE(request: NextRequest) {
   const session = await auth();
 
@@ -85,11 +79,10 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
-
   try {
     const { searchParams } = new URL(request.url);
     const position = searchParams.get("position");
+    const boardId = searchParams.get("boardId");
 
     if (position === null) {
       return NextResponse.json(
@@ -98,14 +91,21 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
+    let board;
+    if (boardId) {
+      board = await db.board.findFirst({
+        where: { id: boardId, userId: session.user.id },
+      });
+    } else {
+      board = await db.board.findFirst({
+        where: { userId: session.user.id, isDefault: true },
+      });
+      if (!board) {
+        board = await db.board.findFirst({
+          where: { userId: session.user.id },
+        });
+      }
+    }
 
     if (!board) {
       return NextResponse.json({ error: "Board not found" }, { status: 404 });

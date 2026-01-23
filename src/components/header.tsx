@@ -19,8 +19,10 @@ import {
   LogOut,
   User,
 } from "lucide-react";
-import { ViewMode } from "@/types";
+import { ViewMode, BoardSummary } from "@/types";
 import { cn } from "@/lib/utils";
+import { ThemeSelector } from "@/components/theme-selector";
+import { BoardSelector } from "@/components/board-selector";
 
 interface HeaderProps {
   title: string;
@@ -31,9 +33,16 @@ interface HeaderProps {
     total: number;
     overallProgress: number;
   };
+  boards: BoardSummary[];
+  activeBoardId: string | null;
   onViewModeChange: (mode: ViewMode) => void;
   onExportClick: () => void;
   onNarrativeClick: () => void;
+  onSelectBoard: (boardId: string) => void;
+  onCreateBoard: (title: string, gridSize?: number) => Promise<unknown>;
+  onRenameBoard: (boardId: string, title: string) => Promise<boolean>;
+  onDeleteBoard: (boardId: string) => Promise<boolean>;
+  onSetDefaultBoard: (boardId: string) => Promise<boolean>;
 }
 
 export function Header({
@@ -41,9 +50,16 @@ export function Header({
   year,
   viewMode,
   stats,
+  boards,
+  activeBoardId,
   onViewModeChange,
   onExportClick,
   onNarrativeClick,
+  onSelectBoard,
+  onCreateBoard,
+  onRenameBoard,
+  onDeleteBoard,
+  onSetDefaultBoard,
 }: HeaderProps) {
   const { data: session, status } = useSession();
 
@@ -51,15 +67,30 @@ export function Header({
     <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-neutral-200">
       <div className="max-w-6xl mx-auto px-4 py-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Left: Title and Stats */}
+          {/* Left: Board Selector and Stats */}
           <div className="flex-1 min-w-0">
-            <motion.h1
-              className="text-xl md:text-2xl font-semibold text-neutral-900 truncate"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              {title}
-            </motion.h1>
+            <div className="flex items-center gap-3">
+              {session?.user  && (
+                <BoardSelector
+                  boards={boards}
+                  activeBoardId={activeBoardId}
+                  onSelectBoard={onSelectBoard}
+                  onCreateBoard={onCreateBoard}
+                  onRenameBoard={onRenameBoard}
+                  onDeleteBoard={onDeleteBoard}
+                  onSetDefault={onSetDefaultBoard}
+                />
+              )}
+              {!session?.user && (
+                <motion.h1
+                  className="text-xl md:text-2xl font-semibold text-neutral-900 truncate"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {title}
+                </motion.h1>
+              )}
+            </div>
             <div className="flex items-center gap-3 mt-1 text-sm text-neutral-500">
               <span>{year}</span>
               <span className="w-1 h-1 rounded-full bg-neutral-300" />
@@ -101,18 +132,16 @@ export function Header({
               </button>
             </div>
 
-            {/* AI Story Button */}
-            {stats.completed > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onNarrativeClick}
-                className="gap-2 border-neutral-200 hover:bg-neutral-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span className="hidden sm:inline">Story</span>
-              </Button>
-            )}
+            {/* Progress Review Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onNarrativeClick}
+              className="gap-2 border-neutral-200 hover:bg-neutral-50"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span className="hidden sm:inline">My Progress</span>
+            </Button>
 
             {/* Export Button */}
             <Button
@@ -123,6 +152,9 @@ export function Header({
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">Export</span>
             </Button>
+
+            {/* Theme Selector */}
+            <ThemeSelector />
 
             {/* User Menu */}
             {status === "loading" ? (

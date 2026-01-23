@@ -2,7 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-// PATCH /api/board/goals/[position] - Update a goal (including completed goals)
+async function findBoard(userId: string, boardId?: string) {
+  if (boardId) {
+    return db.board.findFirst({
+      where: { id: boardId, userId },
+    });
+  }
+  const defaultBoard = await db.board.findFirst({
+    where: { userId, isDefault: true },
+  });
+  if (defaultBoard) return defaultBoard;
+  return db.board.findFirst({ where: { userId } });
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ position: string }> }
@@ -13,7 +25,6 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const year = new Date().getFullYear();
   const { position } = await params;
   const positionNum = parseInt(position, 10);
 
@@ -23,22 +34,14 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const { title, description, progress, iconName, imageUrl, reflection } = body;
+    const { title, description, progress, iconName, imageUrl, reflection, boardId } = body;
 
-    const board = await db.board.findUnique({
-      where: {
-        userId_year: {
-          userId: session.user.id,
-          year,
-        },
-      },
-    });
+    const board = await findBoard(session.user.id, boardId);
 
     if (!board) {
       return NextResponse.json({ error: "Board not found" }, { status: 404 });
     }
 
-    // Find the goal
     const goal = await db.goal.findUnique({
       where: {
         boardId_position: {
@@ -55,9 +58,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Goal not found" }, { status: 404 });
     }
 
-    // Update goal and reflection in a transaction
     const updatedGoal = await db.$transaction(async (tx) => {
-      // Update the goal
       const updated = await tx.goal.update({
         where: { id: goal.id },
         data: {
@@ -69,7 +70,6 @@ export async function PATCH(
         },
       });
 
-      // Update or create reflection if provided
       if (reflection) {
         await tx.reflection.upsert({
           where: { goalId: goal.id },
@@ -87,7 +87,6 @@ export async function PATCH(
         });
       }
 
-      // Return with reflection
       return tx.goal.findUnique({
         where: { id: goal.id },
         include: { reflection: true },

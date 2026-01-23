@@ -562,3 +562,680 @@ Currently, mini-goals can be added, toggled (complete/incomplete), and deleted, 
 4. Modify title and/or percentage
 5. Press Enter or click checkmark to save
 6. Press Escape or click X to cancel
+
+---
+
+## Feature: Enhanced BinGoals Experience (January 2026)
+
+### Overview
+Transform BinGoals into a more engaging, customizable, and social goal-tracking app inspired by Vision Board & Goal Tracker apps. The features include:
+
+1. **iPhone-sized card** - Mobile-first bingo card dimensions
+2. **Grace Square** - Auto-complete center square (customizable)
+3. **Shared Square** - Collaborative goals with another user
+4. **Goal Gems** - Rename mini-goals with gem theming
+5. **Goal-den Moment** - Proof photo uploads with reflection prompts
+6. **Your Goal-den Year** - End-of-year highlight review
+7. **Visual Styles** - User-selectable themes
+
+---
+
+### Feature 1: iPhone-Sized Card
+
+**Current State:** Card scales responsively but uses available space.
+
+**Options:**
+
+**Option A: Fixed iPhone Aspect Ratio (Recommended)**
+- Lock card to iPhone 14 Pro dimensions (393×852 or similar 9:19.5 ratio)
+- Card floats centered on larger screens
+- Natural mobile feel even on desktop
+- Export already optimized for this size
+
+**Option B: Responsive with Max Width**
+- Keep responsive but cap max-width at ~400px
+- Less dramatic change, still scales on very small screens
+
+**Option C: Device Detection**
+- iPhone dimensions on mobile, larger on desktop
+- More complex, different UX per device
+
+**Recommended: Option A** - Consistent mobile-first experience
+
+**Implementation:**
+- [ ] Update `bingo-grid.tsx` to use fixed width (393px) and aspect ratio
+- [ ] Add centered container styling in dashboard
+- [ ] Ensure grid cells scale proportionally within fixed card
+- [ ] Update export dimensions to match
+
+---
+
+### Feature 2: Grace Square (Auto-Complete Center)
+
+**Current State:** Center cell (position 12 on 5x5) is a regular goal cell.
+
+**Options:**
+
+**Option A: Special "Grace" Goal Type (Recommended)**
+- Add `isGraceSquare` boolean to Goal model
+- Center cell auto-marked complete at year start
+- User can customize title ("Grace", "Free", custom text)
+- Shows special icon/design (star, heart, etc.)
+
+**Option B: Board-Level Grace Setting**
+- Add `graceSquareText` field to Board model
+- No Goal record needed - rendered differently
+- Simpler data model but less flexible
+
+**Option C: Optional Grace Toggle**
+- User can enable/disable grace square per board
+- Add toggle in settings
+- More control but more complexity
+
+**Recommended: Option A** - Flexible and data-consistent
+
+**Implementation:**
+- [ ] Add `isGraceSquare` boolean to Goal model (default false)
+- [ ] Add `graceSquareTitle` to Board model (default "Grace")
+- [ ] Auto-create grace goal at center when board created
+- [ ] Special UI for grace cell (different background, icon)
+- [ ] Allow editing grace square title in settings
+- [ ] Grace square counts toward milestones
+
+---
+
+### Feature 3: Shared Square (Collaborative Goals)
+
+**Current State:** Goals are single-user only.
+
+**Options:**
+
+**Option A: Simple Partner Field (Recommended for MVP)**
+- Add `sharedWithEmail` field to Goal model
+- Partner sees shared goals on their board (read-only or collaborative)
+- Both users can contribute mini-goals
+- Simple implementation, no complex permissions
+
+**Option B: Full Collaboration System**
+- Create `SharedGoal` junction table
+- Multiple contributors per goal
+- Complex permission system
+- Notifications for contributions
+- More robust but much more complex
+
+**Option C: External Sharing Only**
+- Just display partner name "Save money with __"
+- No actual system integration
+- Partner doesn't need account
+- Simplest but least functional
+
+**Recommended: Option A** - Balance of functionality and simplicity
+
+**Implementation:**
+- [ ] Add `sharedWithEmail` and `sharedWithName` to Goal model
+- [ ] Add "Shared Square" toggle in goal modal
+- [ ] Input for partner's name/email
+- [ ] Special UI indicator for shared goals
+- [ ] API to fetch goals shared with current user
+- [ ] Display shared goals on partner's board (separate section or overlay)
+
+---
+
+### Feature 4: Goal Gems (Rename Mini-Goals)
+
+**Current State:** Called "mini-goals" throughout the app.
+
+**Options:**
+
+**Option A: Simple Rename (Recommended)**
+- Find/replace "mini-goal" with "Goal Gem" in UI text
+- Add gem icon (💎) in UI elements
+- No data model changes
+- Quick win, immediate branding improvement
+
+**Option B: Themed Gem Types**
+- Different gem types (Ruby, Emerald, Diamond) for different percentages
+- Visual variety based on percentage weight
+- More fun but more complex
+
+**Option C: Collectible System**
+- Track total gems earned across all goals
+- Gem counter in header
+- Gamification layer
+- Adds complexity but increases engagement
+
+**Recommended: Option A for now** - Quick branding win, Option C as future enhancement
+
+**Implementation:**
+- [ ] Update all UI strings: "mini-goal" → "Goal Gem"
+- [ ] Add gem icon (💎 or Lucide gem icon) next to Goal Gems
+- [ ] Update modal headers and labels
+- [ ] Update any tooltips or help text
+
+---
+
+### Feature 5: Goal-den Moment (Proof Photos with Prompts)
+
+**Current State:** Photo upload exists in Journey Modal but no reflection prompts.
+
+**Options:**
+
+**Option A: Randomized Prompt System (Recommended)**
+- Array of reflection prompts (10-15 questions)
+- Randomly select one when user uploads photo
+- Store prompt + answer in Reflection model
+- Display in year review
+
+Example prompts:
+- "What made this possible?"
+- "How do you feel right now?"
+- "Who helped you achieve this?"
+- "What would you tell yourself from the start?"
+- "What surprised you most?"
+
+**Option B: User-Selected Prompt**
+- Show all prompts, user picks one to answer
+- More control but slower flow
+
+**Option C: AI-Generated Prompt**
+- Use Gemini to generate context-aware prompt based on goal
+- Most personalized but adds API calls
+
+**Recommended: Option A** - Balanced surprise and simplicity
+
+**Implementation:**
+- [ ] Create prompts array in constants file
+- [ ] Add `reflectionPrompt` and `reflectionAnswer` fields to Reflection model
+- [ ] Update Journey Modal to show random prompt after photo upload
+- [ ] Add text input for prompt answer
+- [ ] Display prompt/answer in completed goal view
+- [ ] Include in year review
+
+---
+
+### Feature 6: Your Goal-den Year (Year-End Review)
+
+**Current State:** AI narrative exists but basic text format.
+
+**Options:**
+
+**Option A: Enhanced Visual Review (Recommended)**
+- Slideshow/carousel of completed goals
+- Each slide shows: goal title, Goal-den Moment photo, reflection answer
+- Stats summary (goals completed, gems earned, milestones hit)
+- AI-generated narrative as intro/outro
+- Shareable as image or video
+
+**Option B: Printable PDF Report**
+- Generate PDF with all completed goals
+- Include photos, reflections, stats
+- More formal, less interactive
+
+**Option C: Social Story Format**
+- Instagram Stories-style format
+- Multiple slides auto-advancing
+- More trendy but more complex to build
+
+**Recommended: Option A** - Rich but achievable
+
+**Implementation:**
+- [ ] Create `YearReview` component with carousel/slideshow
+- [ ] Calculate year stats (goals, gems, milestones)
+- [ ] Display Goal-den Moments with prompts/answers
+- [ ] Integrate AI narrative as intro
+- [ ] Export as shareable image
+- [ ] Only available when year is complete or manually triggered
+
+---
+
+### Feature 7: Visual Styles (Themes)
+
+**Current State:** Single "Golden Memories" B&W theme.
+
+**Options:**
+
+**Option A: Preset Theme Selection (Recommended)**
+- 3-5 preset themes stored in CSS variables
+- User selects in settings, stored in localStorage or User model
+- Themes: Classic B&W, Rose Gold, Ocean Blue, Forest Green, Midnight
+
+**Option B: Full Color Customization**
+- Color pickers for primary, secondary, accent colors
+- Preview before applying
+- More flexible but overwhelming for most users
+
+**Option C: Seasonal Auto-Themes**
+- Theme changes based on season/month
+- Automatic, no user choice
+- Fun but removes personalization
+
+**Recommended: Option A** - Curated choices, simple implementation
+
+**Implementation:**
+- [ ] Create theme definitions (CSS custom properties)
+- [ ] Add `theme` field to User model (or localStorage)
+- [ ] Create ThemeSelector component
+- [ ] Apply theme on app load
+- [ ] Update globals.css to use CSS variables consistently
+
+---
+
+### Implementation Priority Order
+
+**Phase 1 (Quick Wins):**
+1. Goal Gems rename (Option A) - 30 min
+2. iPhone card size (Option A) - 1 hour
+
+**Phase 2 (Core Features):**
+3. Grace Square (Option A) - 2 hours
+4. Goal-den Moment prompts (Option A) - 2 hours
+5. Visual Styles (Option A) - 3 hours
+
+**Phase 3 (Advanced):**
+6. Your Goal-den Year review (Option A) - 4 hours
+7. Shared Square (Option A) - 4 hours
+
+---
+
+### Decisions Made
+
+1. **Grace Square**: Always centered (for odd grids). Even grids (4x4, 6x6) skip grace square.
+2. **Shared Square**: Partner needs BinGoals account - full collaboration.
+3. **Visual Styles**: 5 preset themes (see below).
+4. **Goal-den Year**: Available anytime as "Your Progress So Far".
+
+---
+
+### Proposed Theme Options
+
+| Theme | Primary | Accent | Background | Vibe |
+|-------|---------|--------|------------|------|
+| **Classic Noir** | #171717 | #d4d4d4 | #fafafa | Current B&W, minimal |
+| **Rose Gold** | #b76e79 | #f4e4e4 | #fdf8f8 | Warm, feminine |
+| **Ocean Breeze** | #0369a1 | #7dd3fc | #f0f9ff | Cool, calming |
+| **Forest Moss** | #166534 | #86efac | #f0fdf4 | Earthy, natural |
+| **Midnight Luxe** | #1e1b4b | #a78bfa | #0f0f23 | Dark mode, premium |
+
+---
+
+### Final Implementation Plan (Prioritized)
+
+#### Phase 1: Core Experience (High Impact)
+- [ ] **1.1** iPhone-sized card (393px, centered)
+- [ ] **1.2** Goal Gems rename (mini-goals → Goal Gems)
+- [ ] **1.3** Grace Square (auto-complete center, customizable title)
+
+#### Phase 2: Engagement Features
+- [ ] **2.1** Goal-den Moment (proof photos + random prompts)
+- [ ] **2.2** Visual Styles (5 preset themes)
+- [ ] **2.3** Your Goal-den Year / Progress So Far (slideshow review)
+
+#### Phase 3: Social Features
+- [ ] **3.1** Shared Square (collaborative goals with partner account)
+
+---
+
+### Detailed Task Breakdown
+
+#### 1.1 iPhone-Sized Card
+- [ ] Set bingo card max-width to 393px
+- [ ] Center card in viewport on all screen sizes
+- [ ] Adjust cell sizing to fit proportionally
+- [ ] Update export to match new dimensions
+
+#### 1.2 Goal Gems Rename
+- [ ] Update goal-modal.tsx: "Mini-Goals" → "Goal Gems"
+- [ ] Add Gem icon (💎) to section header
+- [ ] Update placeholder text and labels
+
+#### 1.3 Grace Square
+- [ ] Add `isGraceSquare` to Goal model
+- [ ] Add `graceSquareTitle` to Board model (default: "Grace")
+- [ ] Auto-create grace goal on board creation (center position)
+- [ ] Special UI: star icon, gold/highlighted background
+- [ ] Settings to customize grace square title
+- [ ] Handle odd grids only (3x3, 5x5, 7x7)
+
+#### 2.1 Goal-den Moment
+- [ ] Create prompts constant array (10+ questions)
+- [ ] Add `reflectionPrompt` and `reflectionAnswer` to Reflection model
+- [ ] Show random prompt when photo uploaded in Journey Modal
+- [ ] Text input for user's answer
+- [ ] Display in completed goal view
+
+#### 2.2 Visual Styles
+- [ ] Create theme definitions object
+- [ ] Add theme CSS variables to globals.css
+- [ ] Create ThemeSelector component (dropdown in header)
+- [ ] Store preference in localStorage
+- [ ] Apply theme class to body on load
+
+#### 2.3 Your Goal-den Year
+- [ ] Create YearReview component
+- [ ] Stats calculation (goals, gems, milestones)
+- [ ] Carousel/slideshow of completed goals
+- [ ] Show Goal-den Moment photos + prompt answers
+- [ ] AI narrative integration
+- [ ] Export as shareable image
+- [ ] Rename button to "Your Progress So Far"
+
+#### 3.1 Shared Square
+- [ ] Add `sharedWithUserId` to Goal model
+- [ ] Add "Share with partner" toggle in goal modal
+- [ ] Email input to find partner by account
+- [ ] Special UI indicator (👥 icon)
+- [ ] API to fetch goals shared with current user
+- [ ] Show shared goals in separate section
+- [ ] Both users can add/complete Goal Gems
+
+---
+
+## Implementation Review - January 2026
+
+### Phase 1 & 2 Features Completed
+
+#### 1. iPhone-Sized Card
+- **File**: `src/components/bingo/bingo-grid.tsx:81`
+- Set max-width to 393px (iPhone 14 Pro width)
+- Card floats centered on all screen sizes
+- Uses `flex justify-center` for centering
+
+#### 2. Goal Gems Rename
+- **File**: `src/components/modals/goal-modal.tsx`
+- Replaced all "Mini-Goals" text with "Goal Gems"
+- Added Gem icon from Lucide to section headers
+- Updated placeholder text and helper messages
+
+#### 3. Grace Square
+- **Schema**: Added `isGraceSquare` to Goal model, `graceSquareTitle` to Board model
+- **API**: Auto-creates Grace Square at center (position 12) when board is created
+- **UI**: Special golden gradient design in bingo-cell.tsx
+- **Modal**: Custom read-only view for Grace Square with sparkles icon
+- Only works on odd grids (3x3, 5x5, 7x7)
+
+#### 4. Goal-den Moment
+- **File**: `src/lib/constants.ts` - Created 12 reflection prompts
+- **Schema**: Added `reflectionPrompt` and `reflectionAnswer` to Reflection model
+- **UI**: Random prompt appears after photo upload in Journey Modal
+- **Display**: Shows prompt/answer in completed goal view
+
+#### 5. Visual Styles (5 Themes)
+- **File**: `src/lib/constants.ts` - Theme definitions
+- **Hook**: `src/hooks/use-theme.ts` - Theme state management
+- **Component**: `src/components/theme-selector.tsx` - Dropdown in header
+- **Provider**: `src/components/theme-provider.tsx` - Applies theme on load
+- **CSS**: Updated `globals.css` to use CSS variables
+- **Themes**: Classic Noir, Rose Gold, Ocean Breeze, Forest Moss, Midnight Luxe
+
+#### 6. Your Progress So Far (Year Review)
+- **Component**: `src/components/year-review/year-review.tsx`
+- Slideshow carousel of completed goals
+- Stats summary: Goals done, Gems earned, Total goals
+- Displays Goal-den Moment photos with prompts/answers
+- Integrates AI narrative as final slide
+- Header button renamed from "Story" to "My Progress"
+
+### Files Created
+```
+src/lib/constants.ts              - Prompts and themes
+src/hooks/use-theme.ts            - Theme hook
+src/components/theme-selector.tsx - Theme dropdown
+src/components/theme-provider.tsx - Theme initialization
+src/components/year-review/year-review.tsx - Progress slideshow
+```
+
+### Files Modified
+```
+prisma/schema.prisma              - Added isGraceSquare, graceSquareTitle, reflectionPrompt, reflectionAnswer
+src/types/index.ts                - Updated interfaces
+src/app/globals.css               - CSS variables for theming
+src/app/api/board/route.ts        - Auto-create Grace Square
+src/app/api/board/goals/complete/route.ts - Handle reflection prompts
+src/components/bingo/bingo-grid.tsx - iPhone sizing
+src/components/bingo/bingo-cell.tsx - Grace Square styling
+src/components/modals/goal-modal.tsx - Goal Gems rename, Grace Square view
+src/components/modals/journey-modal.tsx - Goal-den Moment prompts
+src/components/header.tsx         - Theme selector, My Progress button
+src/components/providers.tsx      - Theme provider
+src/components/dashboard.tsx      - Year review integration
+src/hooks/use-board.ts            - Updated types
+```
+
+### Remaining (Phase 3 - Future)
+- Shared Square (collaborative goals with partner accounts)
+
+### How to Test
+1. Run `npx prisma db push` to update schema
+2. Start app with `pnpm dev`
+3. Create a new account (old boards won't have Grace Square)
+4. Click theme palette icon to change themes
+5. Complete a goal with photo to see Goal-den Moment prompt
+6. Click "My Progress" to see the year review slideshow
+
+---
+
+## Feature: Multiple Boards (January 2026)
+
+### Problem
+Currently, users can only have ONE board per year due to the `@@unique([userId, year])` constraint. Users want to create multiple boards for different goal categories (e.g., "Career Goals", "Health Goals", "Personal Goals").
+
+### Current Architecture
+- Board model has `@@unique([userId, year])` - one board per user per year
+- `use-board.ts` fetches the single board for current year
+- All API routes assume one board per year
+- Dashboard shows single board
+
+### Options
+
+**Option A: Remove Year Constraint (Recommended)**
+- Remove `@@unique([userId, year])` constraint
+- Allow unlimited boards per user
+- Add board name as required field
+- Add board selector dropdown in header
+- Store "active board" in localStorage or URL
+
+**Option B: Board "Categories" within Year**
+- Keep year constraint but add categories
+- Each year can have multiple categories
+- More restrictive but maintains year organization
+
+**Option C: Board "Workspace" Model**
+- Create separate Workspace model
+- Boards belong to workspaces
+- More complex, good for teams
+- Overkill for personal use
+
+### Chosen: Option A - Simple Multiple Boards
+
+### Implementation Plan
+
+- [ ] **1. Database Schema Update**
+  - Remove `@@unique([userId, year])` from Board model
+  - Add `isDefault` boolean field to mark primary board
+  - Keep `year` field for organization (optional use)
+  - Run `prisma db push`
+
+- [ ] **2. API Updates**
+  - `GET /api/boards` - List all user's boards
+  - `POST /api/boards` - Create new board
+  - `DELETE /api/boards/[id]` - Delete board
+  - `PATCH /api/boards/[id]` - Update board (rename, set default)
+  - Update `GET /api/board` to accept `boardId` query param
+  - Update goal routes to use `boardId` instead of finding by year
+
+- [ ] **3. Types Update**
+  - Update `Board` interface with `isDefault`
+  - Add `BoardSummary` interface for board list
+
+- [ ] **4. Hook Updates**
+  - Add `useBoards` hook for board list management
+  - Update `useBoard` to accept `boardId` parameter
+  - Add functions: `createBoard`, `deleteBoard`, `renameBoard`, `setDefaultBoard`
+
+- [ ] **5. UI Components**
+  - Create `BoardSelector` component (dropdown in header)
+  - Create `CreateBoardModal` for new board creation
+  - Create `BoardSettings` for rename/delete
+  - Update dashboard to switch boards
+
+- [ ] **6. State Management**
+  - Store active `boardId` in URL query param or localStorage
+  - Remember last active board per user
+
+- [ ] **7. Testing**
+  - Create multiple boards
+  - Switch between boards
+  - Verify goals stay separate
+  - Delete board and verify cascade
+  - Set default board
+
+### Files to Create/Modify
+
+**Create:**
+- `src/app/api/boards/route.ts` - List and create boards
+- `src/app/api/boards/[id]/route.ts` - Update and delete board
+- `src/hooks/use-boards.ts` - Board list management
+- `src/components/board-selector.tsx` - Board switcher dropdown
+- `src/components/modals/create-board-modal.tsx` - New board modal
+
+**Modify:**
+- `prisma/schema.prisma` - Remove unique constraint, add isDefault
+- `src/types/index.ts` - Update Board type
+- `src/app/api/board/route.ts` - Accept boardId param
+- `src/app/api/board/goals/route.ts` - Use boardId
+- `src/app/api/board/goals/[position]/mini-goals/route.ts` - Use boardId
+- `src/app/api/board/goals/complete/route.ts` - Use boardId
+- `src/hooks/use-board.ts` - Accept boardId param
+- `src/components/header.tsx` - Add board selector
+- `src/components/dashboard.tsx` - Handle board switching
+
+---
+
+## Implementation Review - Multiple Boards (January 2026)
+
+### Summary of Changes
+
+Successfully implemented the ability to create and manage multiple boards per user.
+
+### Key Changes
+
+**1. Database Schema** (`prisma/schema.prisma`)
+- Removed `@@unique([userId, year])` constraint
+- Added `isDefault` boolean field to Board model
+- Added `@@index([userId])` for performance
+
+**2. New API Routes**
+- `GET /api/boards` - List all user's boards with summary info
+- `POST /api/boards` - Create a new board (first board is default)
+- `PATCH /api/boards/[id]` - Update board (rename, set default)
+- `DELETE /api/boards/[id]` - Delete board (prevents deleting last board)
+
+**3. Updated API Routes**
+- All existing routes now accept `boardId` parameter
+- Routes fallback to default board if no boardId provided
+- Removed dependency on `userId_year` unique constraint
+
+**4. New Hooks**
+- `useBoards` hook - Manages board list, active board selection, CRUD operations
+- Updated `useBoard` to accept optional `boardId` parameter
+
+**5. New Components**
+- `BoardSelector` - Dropdown in header for switching boards
+  - Shows all boards with completion stats
+  - Star indicator for default board
+  - Inline actions: rename, set default, delete
+  - Create new board dialog
+
+**6. Updated Components**
+- `Header` - Integrated BoardSelector
+- `Dashboard` - Wired up board management hooks
+
+### Files Created
+```
+src/app/api/boards/route.ts           - List and create boards API
+src/app/api/boards/[id]/route.ts      - Update and delete board API
+src/hooks/use-boards.ts               - Board list management hook
+src/components/board-selector.tsx     - Board switcher UI component
+```
+
+### Files Modified
+```
+prisma/schema.prisma                  - Schema changes
+src/types/index.ts                    - Added isDefault, BoardSummary
+src/app/api/board/route.ts            - Accept boardId param
+src/app/api/board/goals/route.ts      - Use boardId
+src/app/api/board/goals/[position]/route.ts - Use boardId
+src/app/api/board/goals/[position]/mini-goals/route.ts - Use boardId
+src/app/api/board/goals/complete/route.ts - Use boardId
+src/hooks/use-board.ts                - Accept boardId, pass to API calls
+src/components/header.tsx             - BoardSelector integration
+src/components/dashboard.tsx          - Board management wiring
+```
+
+### How to Use
+
+1. **Switch Boards**: Click the board dropdown in the header
+2. **Create Board**: Click "Create new board" in dropdown
+3. **Rename Board**: Click the 3-dot menu → Rename
+4. **Delete Board**: Click the 3-dot menu → Delete (can't delete last board)
+5. **Set Default**: Click the 3-dot menu → Set as default
+
+### Technical Notes
+
+- Active board ID stored in localStorage (`bingoals-active-board`)
+- First created board is automatically set as default
+- When deleting the default board, another board becomes default
+- All goals, mini-goals, and reflections stay properly associated with their board
+
+### UI Improvement: Board Actions Accessibility (January 2026)
+
+**Problem:** Board management actions (rename, set default, delete) were hidden in a nested dropdown menu that was hard to discover and problematic with Radix UI's nested DropdownMenu components.
+
+**Solution:** Replaced nested dropdown with visible action buttons that appear on hover:
+- Pencil icon → Rename board
+- Star icon → Set as default (only shown for non-default boards)
+- Trash icon → Delete board (only shown when multiple boards exist)
+
+**Files Modified:**
+- `src/components/board-selector.tsx` - Replaced nested DropdownMenu with hover-visible action buttons
+
+**Result:** Board actions are now more discoverable and reliable. Users can see the action buttons when hovering over any board in the dropdown list.
+
+---
+
+## Code Cleanup: Remove Unnecessary Comments (January 2026)
+
+### Task
+Remove unnecessary code comments from all staged files while preserving:
+- JSX structure comments (useful for navigation)
+- Function documentation comments
+- Inline comments explaining non-obvious logic
+
+### Files Cleaned
+
+**API Routes:**
+- `src/app/api/board/route.ts` - Removed route documentation comments
+- `src/app/api/board/goals/route.ts` - Removed route documentation comments
+- `src/app/api/board/goals/complete/route.ts` - Removed comments
+- `src/app/api/board/goals/[position]/route.ts` - Removed inline comments
+- `src/app/api/board/goals/[position]/mini-goals/route.ts` - Removed comments
+
+**Hooks:**
+- `src/hooks/use-board.ts` - Cleaned by linter (auto-formatted)
+
+**Components:**
+- `src/components/dashboard.tsx` - Removed inline code comments
+- `src/components/modals/goal-modal.tsx` - Removed code comments, kept JSX structure comments
+- `src/components/modals/journey-modal.tsx` - Removed code comments, kept JSX structure comments
+
+### Files Preserved (comments are useful)
+- `src/components/bingo/bingo-grid.tsx` - Milestone detection algorithm comments
+- `src/components/bingo/bingo-cell.tsx` - 3D transform explanation comments
+- `src/hooks/use-boards.ts` - Function documentation comments
+- `src/components/year-review/year-review.tsx` - Slides structure explanation
+
+### Summary
+Removed unnecessary comments while preserving:
+1. JSX comments like `{/* Header */}` that help navigate component structure
+2. Algorithm explanation comments (milestone detection, 3D transforms)
+3. Function documentation comments for public APIs

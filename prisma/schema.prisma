@@ -58,34 +58,37 @@ model VerificationToken {
 }
 
 model Board {
-  id          String   @id @default(cuid())
-  userId      String
-  year        Int
-  title       String   @default("My Goals")
-  gridSize    Int      @default(5) // 3-7 supported
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(cuid())
+  userId           String
+  year             Int
+  title            String   @default("My Goals")
+  gridSize         Int      @default(5) // 3-7 supported
+  graceSquareTitle String   @default("Grace") // Customizable center square title
+  isDefault        Boolean  @default(false) // Primary board for user
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   goals     Goal[]
   snapshots Snapshot[]
 
-  @@unique([userId, year])
+  @@index([userId]) // Allow multiple boards per user
 }
 
 model Goal {
-  id          String   @id @default(cuid())
-  boardId     String
-  position    Int      // 0 to gridSize^2 - 1
-  title       String
-  description String?
-  progress    Int      @default(0) // 0-100 (calculated from mini-goals)
-  iconName    String?  // Lucide icon name
-  imageUrl    String?  // User-uploaded image
-  isCompleted Boolean  @default(false)
-  completedAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(cuid())
+  boardId       String
+  position      Int       // 0 to gridSize^2 - 1
+  title         String
+  description   String?
+  progress      Int       @default(0) // 0-100 (calculated from mini-goals)
+  iconName      String?   // Lucide icon name
+  imageUrl      String?   // User-uploaded image
+  isCompleted   Boolean   @default(false)
+  isGraceSquare Boolean   @default(false) // Auto-complete center square
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   board      Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
   reflection Reflection?
@@ -107,13 +110,15 @@ model MiniGoal {
 }
 
 model Reflection {
-  id         String   @id @default(cuid())
-  goalId     String   @unique
-  obstacles  String   @db.Text
-  victories  String   @db.Text
-  notes      String?  @db.Text
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id               String   @id @default(cuid())
+  goalId           String   @unique
+  obstacles        String   @db.Text
+  victories        String   @db.Text
+  notes            String?  @db.Text
+  reflectionPrompt String?  // The random prompt shown to user
+  reflectionAnswer String?  @db.Text // User's answer to the prompt
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 }
