@@ -530,11 +530,15 @@ export function useBoard(
   );
 
   const stats = useMemo(() => {
-    const total = board.gridSize * board.gridSize;
-    const completed = board.goals.filter((g) => g.isCompleted).length;
-    const inProgress = board.goals.filter((g) => g.progress > 0 && !g.isCompleted).length;
+    // Exclude grace square from stats
+    const regularGoals = board.goals.filter((g) => !g.isGraceSquare);
+    const total = regularGoals.length > 0 ? regularGoals.length : board.gridSize * board.gridSize - 1;
+    const completed = regularGoals.filter((g) => g.isCompleted).length;
+    const inProgress = regularGoals.filter((g) => g.progress > 0 && !g.isCompleted).length;
     const notStarted = total - completed - inProgress;
-    const overallProgress = board.goals.reduce((sum, g) => sum + g.progress, 0) / total;
+    const overallProgress = total > 0
+      ? regularGoals.reduce((sum, g) => sum + g.progress, 0) / total
+      : 0;
 
     return {
       total,

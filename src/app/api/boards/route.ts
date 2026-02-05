@@ -15,21 +15,24 @@ export async function GET() {
       where: { userId: session.user.id },
       include: {
         goals: {
-          select: { id: true, isCompleted: true },
+          select: { id: true, isCompleted: true, isGraceSquare: true },
         },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Transform to BoardSummary format
-    const boardSummaries = boards.map((board) => ({
-      id: board.id,
-      title: board.title,
-      year: board.year,
-      isDefault: board.isDefault,
-      goalCount: board.goals.length,
-      completedCount: board.goals.filter((g) => g.isCompleted).length,
-    }));
+    // Transform to BoardSummary format (exclude grace squares from counts)
+    const boardSummaries = boards.map((board) => {
+      const regularGoals = board.goals.filter((g) => !g.isGraceSquare);
+      return {
+        id: board.id,
+        title: board.title,
+        year: board.year,
+        isDefault: board.isDefault,
+        goalCount: regularGoals.length,
+        completedCount: regularGoals.filter((g) => g.isCompleted).length,
+      };
+    });
 
     // Sort with default board first
     boardSummaries.sort((a, b) => {

@@ -1239,3 +1239,245 @@ Removed unnecessary comments while preserving:
 1. JSX comments like `{/* Header */}` that help navigate component structure
 2. Algorithm explanation comments (milestone detection, 3D transforms)
 3. Function documentation comments for public APIs
+
+---
+
+## Feature: UI Enhancement - Dashboard, Board List, and Better Backgrounds (January 2026)
+
+### Overview
+Improve the UI with:
+1. A dedicated dashboard page with overview/stats
+2. A board list page to manage all boards
+3. Better, non-plain backgrounds using animated gradients or patterns
+
+---
+
+### Feature 1: Dashboard Page (Landing/Overview)
+
+**Current State:** Homepage (`/`) directly renders the bingo grid dashboard.
+
+**Options:**
+
+**Option A: Welcome Dashboard with Quick Stats (Recommended)**
+- New landing page at `/` with overview stats across ALL boards
+- Shows: Total goals completed, Active boards count, Overall progress
+- Quick access cards for each board with preview
+- "Continue where you left off" - links to last active board
+- Clean, minimal design with theme-aware styling
+
+**Option B: Board Gallery Dashboard**
+- Grid of board cards showing previews
+- Each card shows board name, completion %, mini preview of grid
+- More visual, like a portfolio
+- Slower to navigate to actual goals
+
+**Option C: Keep Current Structure, Add Stats Banner**
+- Keep homepage as board view
+- Add collapsible stats banner at top
+- Minimal change, least disruption
+
+**Recommended: Option A** - Gives users a clear overview before diving into a specific board
+
+---
+
+### Feature 2: Board List/Management Page
+
+**Current State:** Board management is in a dropdown in the header.
+
+**Options:**
+
+**Option A: Dedicated `/boards` Page (Recommended)**
+- Full page listing all boards
+- Card layout with board name, progress, goal count
+- Actions: Edit, Delete, Set Default, Open
+- Create new board button prominent
+- Better for users with many boards
+
+**Option B: Sidebar Navigation**
+- Collapsible sidebar with board list
+- Always accessible while viewing a board
+- More complex layout changes
+
+**Option C: Enhanced Dropdown (Keep Current)**
+- Improve existing dropdown with better visuals
+- Add board previews in dropdown
+- Least disruptive but limited space
+
+**Recommended: Option A** - Cleaner separation of concerns, scalable
+
+---
+
+### Feature 3: Better Backgrounds (Non-Plain)
+
+**Current State:** Simple gradient background via `.noise-bg` class.
+
+**Options:**
+
+**Option A: Animated Gradient Mesh (Recommended)**
+- Soft, animated gradient blobs/mesh in background
+- Uses CSS `@keyframes` for subtle movement
+- Theme-aware colors (uses theme primary/accent)
+- Modern, premium feel without being distracting
+- Performance-friendly CSS-only animation
+
+**Option B: Geometric Pattern Overlay**
+- SVG pattern overlay (dots, lines, hexagons)
+- Static but adds texture
+- Very subtle, more corporate feel
+
+**Option C: Glassmorphism with Blur**
+- Frosted glass effect on cards
+- Colorful blurred shapes in background
+- Trendy but can be overwhelming
+- May have performance impact
+
+**Option D: Subtle Particle/Noise Texture**
+- Add animated noise or particles
+- Very subtle background movement
+- Canvas-based or CSS animation
+
+**Recommended: Option A** - Best balance of visual interest and performance
+
+---
+
+### Proposed Implementation Plan
+
+#### Phase 1: Background Enhancement (Quick Win)
+- [ ] **1.1** Create animated gradient mesh background CSS
+- [ ] **1.2** Add theme-aware gradient colors
+- [ ] **1.3** Apply to main layout, ensure performance
+
+#### Phase 2: Dashboard Page
+- [ ] **2.1** Create `/dashboard` route (or keep `/` as dashboard)
+- [ ] **2.2** Build stats overview component (total goals, boards, progress)
+- [ ] **2.3** Create board preview cards component
+- [ ] **2.4** Add "Continue" quick action to last active board
+
+#### Phase 3: Board List Page
+- [ ] **3.1** Create `/boards` route
+- [ ] **3.2** Build board cards with full details
+- [ ] **3.3** Add create, edit, delete actions
+- [ ] **3.4** Update navigation in header
+
+#### Phase 4: Route Restructure
+- [ ] **4.1** `/` - Dashboard overview
+- [ ] **4.2** `/boards` - All boards list
+- [ ] **4.3** `/board/[id]` - Individual board view (bingo grid)
+- [ ] **4.4** Update all navigation links
+
+---
+
+### Files to Create
+```
+src/app/dashboard/page.tsx       - Dashboard overview page
+src/app/boards/page.tsx          - Board list page
+src/app/board/[id]/page.tsx      - Individual board view
+src/components/dashboard-stats.tsx    - Stats overview component
+src/components/board-card.tsx         - Board preview card
+```
+
+### Files to Modify
+```
+src/app/globals.css              - Add animated background styles
+src/app/page.tsx                 - Redirect to dashboard or become dashboard
+src/components/header.tsx        - Update navigation
+src/app/layout.tsx               - Apply background globally
+```
+
+---
+
+### User Decision
+
+User chose all recommended options:
+1. **Dashboard Page**: Option A - Welcome + Stats
+2. **Board List**: Option A - Dedicated Page
+3. **Background**: Option A - Animated Gradient Mesh
+
+---
+
+## Implementation Review - UI Enhancement (January 2026)
+
+### Summary of Changes
+
+Successfully implemented a complete UI overhaul with dashboard, board list pages, and animated gradient backgrounds.
+
+### Key Features Implemented
+
+**1. Animated Gradient Mesh Background**
+- Soft, animated aurora-like gradient blobs using CSS keyframes
+- Theme-aware colors (uses `--theme-primary` and `--theme-accent`)
+- Two layers of gradients with opposite animation directions for depth
+- Subtle 25-30 second animation cycle for non-distracting movement
+- Applied via `.noise-bg` and `.gradient-mesh-bg` CSS classes
+
+**2. Dashboard Page (`/`)**
+- Welcome message with personalized greeting
+- Stats overview cards showing: Goals Complete, Overall Progress, Gems Earned, Active Boards
+- Board preview cards with circular progress and mini-grid preview
+- Glass morphism card effect (`glass-card` class)
+- "View All Boards" link for users with 6+ boards
+- Landing page for non-authenticated users with feature highlights
+
+**3. Board List Page (`/boards`)**
+- Dedicated page for managing all boards
+- Board cards with progress circles and mini-grid previews
+- Inline rename, delete, and set-default actions
+- Create new board dialog
+- Back navigation to dashboard
+
+**4. Individual Board Page (`/board/[id]`)**
+- Moved bingo grid view to dedicated route
+- BoardHeader component with back navigation
+- All existing functionality preserved (grid, vision board, export, etc.)
+- Theme selector and user menu in header
+
+**5. Glass Card Effect**
+- New `.glass-card` CSS class with:
+  - Semi-transparent background with backdrop blur
+  - Subtle border and shadow
+  - Hover effect with lift animation
+  - Theme-aware colors
+
+**6. New Components**
+- `DashboardStats` - Stats overview with animated entry
+- `BoardCard` - Board preview card with progress and mini-grid
+- `BoardHeader` - Simplified header for individual board view
+
+### Files Created
+```
+src/app/boards/page.tsx              - Board list page
+src/app/board/[id]/page.tsx          - Individual board view
+src/components/dashboard/index.ts    - Dashboard components barrel
+src/components/dashboard/dashboard-stats.tsx - Stats cards
+src/components/dashboard/board-card.tsx      - Board preview card
+src/components/board-header.tsx      - Header for board view
+```
+
+### Files Modified
+```
+src/app/globals.css    - Added animated gradient mesh, glass-card, stat-glow, header-glass
+src/app/page.tsx       - Complete rewrite as dashboard overview
+```
+
+### Route Structure
+- `/` - Dashboard with stats and board list
+- `/boards` - Full board management page
+- `/board/[id]` - Individual bingo grid view
+- `/login` - Authentication page
+
+### CSS Classes Added
+- `.gradient-mesh-bg` / `.noise-bg` - Animated gradient background
+- `.glass-card` - Glassmorphism card effect
+- `.header-glass` - Header with backdrop blur
+- `.stat-glow` - Subtle glow behind stat cards
+- `.mini-grid-preview` - 5x5 mini grid preview
+- `.dashboard-progress-ring` - Circular progress for cards
+- `.fab` - Floating action button (for future use)
+
+### How to Test
+1. Start the app with `pnpm dev`
+2. Visit `/` - see dashboard with stats and board cards
+3. Click "All Boards" or visit `/boards` - see full board list
+4. Click "Open Board" on any card - go to `/board/[id]`
+5. Change themes - see gradient colors update
+6. Resize window - verify responsive design

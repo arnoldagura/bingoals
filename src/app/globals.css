@@ -131,11 +131,110 @@
   }
 }
 
-/* Modern subtle background - uses theme */
+/* Animated Gradient Mesh Background */
+.gradient-mesh-bg {
+  position: relative;
+  min-height: 100vh;
+  background: var(--theme-background);
+  overflow: hidden;
+}
+
+.gradient-mesh-bg::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 40%, color-mix(in srgb, var(--theme-primary) 15%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 80% 20%, color-mix(in srgb, var(--theme-accent) 20%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 60% at 40% 80%, color-mix(in srgb, var(--theme-primary) 10%, transparent) 0%, transparent 40%),
+    radial-gradient(ellipse 70% 40% at 70% 70%, color-mix(in srgb, var(--theme-accent) 12%, transparent) 0%, transparent 45%);
+  animation: meshFloat 25s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gradient-mesh-bg::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 30% 70%, color-mix(in srgb, var(--theme-accent) 8%, transparent) 0%, transparent 35%),
+    radial-gradient(circle at 70% 30%, color-mix(in srgb, var(--theme-primary) 6%, transparent) 0%, transparent 40%);
+  animation: meshFloat 30s ease-in-out infinite reverse;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes meshFloat {
+  0%, 100% {
+    transform: translate(0%, 0%) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate(2%, -3%) rotate(2deg) scale(1.02);
+  }
+  50% {
+    transform: translate(-1%, 2%) rotate(-1deg) scale(0.98);
+  }
+  75% {
+    transform: translate(-2%, -1%) rotate(1deg) scale(1.01);
+  }
+}
+
+/* Grain overlay for texture */
+.gradient-mesh-bg > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Legacy noise-bg class - now uses gradient mesh */
 .noise-bg {
   position: relative;
-  background: linear-gradient(135deg, var(--theme-background) 0%, color-mix(in srgb, var(--theme-background) 95%, var(--theme-foreground) 5%) 100%);
   min-height: 100vh;
+  background: var(--theme-background);
+  overflow: hidden;
+}
+
+.noise-bg::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 40%, color-mix(in srgb, var(--theme-primary) 15%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 80% 20%, color-mix(in srgb, var(--theme-accent) 20%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 60% at 40% 80%, color-mix(in srgb, var(--theme-primary) 10%, transparent) 0%, transparent 40%),
+    radial-gradient(ellipse 70% 40% at 70% 70%, color-mix(in srgb, var(--theme-accent) 12%, transparent) 0%, transparent 45%);
+  animation: meshFloat 25s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.noise-bg::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 30% 70%, color-mix(in srgb, var(--theme-accent) 8%, transparent) 0%, transparent 35%),
+    radial-gradient(circle at 70% 30%, color-mix(in srgb, var(--theme-primary) 6%, transparent) 0%, transparent 40%);
+  animation: meshFloat 30s ease-in-out infinite reverse;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.noise-bg > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Card border effect - clean shadow */
@@ -277,4 +376,128 @@
   opacity: 1;
   transform: scale(1);
   transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+/* Glass card effect for dashboard cards */
+.glass-card {
+  background: color-mix(in srgb, var(--theme-card) 80%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--theme-border) 50%, transparent);
+  box-shadow:
+    0 4px 24px -4px rgba(0, 0, 0, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--theme-card) 50%, transparent) inset;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 32px -4px rgba(0, 0, 0, 0.12),
+    0 0 0 1px color-mix(in srgb, var(--theme-card) 60%, transparent) inset;
+}
+
+/* Staggered animation for list items */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.5s ease forwards;
+  opacity: 0;
+}
+
+/* Dashboard stat card glow */
+.stat-glow {
+  position: relative;
+}
+
+.stat-glow::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 80%;
+  height: 80%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--theme-primary) 20%, transparent) 0%, transparent 70%);
+  filter: blur(30px);
+  z-index: -1;
+}
+
+/* Board card mini grid preview */
+.mini-grid-preview {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--theme-foreground) 5%, transparent);
+  border-radius: 6px;
+}
+
+.mini-grid-cell {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-border) 80%, transparent);
+  transition: background 0.2s ease;
+}
+
+.mini-grid-cell.completed {
+  background: var(--theme-primary);
+}
+
+.mini-grid-cell.grace {
+  background: linear-gradient(135deg, var(--theme-accent) 0%, var(--theme-primary) 100%);
+}
+
+/* Progress ring styles for dashboard */
+.dashboard-progress-ring {
+  transform: rotate(-90deg);
+}
+
+.dashboard-progress-ring circle {
+  transition: stroke-dashoffset 0.5s ease;
+}
+
+/* Floating action button */
+.fab {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--theme-primary);
+  color: var(--theme-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 20px -2px color-mix(in srgb, var(--theme-primary) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--theme-primary) 20%, transparent);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 50;
+}
+
+.fab:hover {
+  transform: scale(1.05);
+  box-shadow:
+    0 8px 30px -4px color-mix(in srgb, var(--theme-primary) 50%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--theme-primary) 30%, transparent);
+}
+
+/* Header glass effect */
+.header-glass {
+  background: color-mix(in srgb, var(--theme-card) 85%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid color-mix(in srgb, var(--theme-border) 50%, transparent);
 }

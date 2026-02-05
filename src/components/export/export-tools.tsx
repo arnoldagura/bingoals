@@ -27,7 +27,6 @@ interface ExportToolsProps {
 }
 
 export function ExportTools({ targetRef, isOpen, onClose, title = "Export", onExportStart, onExportEnd }: ExportToolsProps) {
-  console.log('arnold', targetRef)
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
 
@@ -37,16 +36,13 @@ export function ExportTools({ targetRef, isOpen, onClose, title = "Export", onEx
     setIsExporting(true);
     onExportStart?.();
 
-    // Small delay to let exportMode propagate and disable flip animations
     await new Promise(resolve => setTimeout(resolve, 100));
 
     try {
-      // Get the bingo-card element inside the target for better capture
       const element = targetRef.current;
       const bingoCard = element.querySelector('.bingo-card') as HTMLElement;
       const captureElement = bingoCard || element;
 
-      // Capture at native size with high pixel ratio for quality
       const dataUrl = await toPng(captureElement, {
         cacheBust: true,
         pixelRatio: 3,
